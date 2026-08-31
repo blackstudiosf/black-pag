@@ -1,0 +1,146 @@
+  <section class="section-padding" id="servicios">
+        <div class="container">
+            <div class="text-center">
+                <span class="tag">Menú de Experiencias</span>
+                <h2 class="section-title">Experiencia BLACK</h2>
+                <p class="subtitle">Técnicas avanzadas, atención personalizada y productos de máxima calidad.</p>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('barberia')">BARBERÍA Y CORTE</button>
+                <button class="tab-btn" onclick="switchTab('color')">COLOR Y TRATAMIENTOS</button>
+            </div>
+
+            <div class="services-grid" id="tab-barberia">
+                <div class="service-card">
+                    <div>
+                        <div class="service-header">
+                            <h3 class="service-name">Corte de Cabello</h3>
+                            <span class="service-price">$18.000</span>
+                        </div>
+                        <p class="service-desc">Corte de autor con diseño personalizado, lavado y peinado de acabado.</p>
+                    </div>
+                    <div>
+                        <div class="service-meta">
+                            <span><i class="fa-regular fa-clock"></i> 45 min</span>
+                            <button onclick="selectServiceForBooking('Corte de Cabello', '$18.000')" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.7rem;">RESERVAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div>
+                        <div class="service-header">
+                            <h3 class="service-name">Corte Clásico</h3>
+                            <span class="service-price">$14.000</span>
+                        </div>
+                        <p class="service-desc">Corte tradicional a tijera o máquina para mantener un estilo limpio y elegante.</p>
+                    </div>
+                    <div>
+                        <div class="service-meta">
+                            <span><i class="fa-regular fa-clock"></i> 30 min</span>
+                            <button onclick="selectServiceForBooking('Corte Clásico', '$14.000')" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.7rem;">RESERVAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div>
+                        <div class="service-header">
+                            <h3 class="service-name">Solo Fade</h3>
+                            <span class="service-price">$14.000</span>
+                        </div>
+                        <p class="service-desc">Degradado de alta precisión en laterales y nuca con acabado impecable.</p>
+                    </div>
+                    <div>
+                        <div class="service-meta">
+                            <span><i class="fa-regular fa-clock"></i> 30 min</span>
+                            <button onclick="selectServiceForBooking('Solo Fade', '$14.000')" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.7rem;">RESERVAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div>
+                        <div class="service-header">
+                            <h3 class="service-name">Corte Femenino + Peinado</h3>
+                            <span class="service-price">$25.000</span>
+                        </div>
+                        <p class="service-desc">Asesoría de imagen, lavado profundo, corte de estilismo y peinado final.</p>
+                    </div>
+                    <div>
+                        <div class="service-meta">
+                            <span><i class="fa-regular fa-clock"></i> 60 min</span>
+                            <button onclick="selectServiceForBooking('Corte Femenino + Peinado', '$25.000')" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.7rem;">RESERVAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div>
+                        <div class="service-header">
+                            <h3 class="service-name">Corte + Barba</h3>
+                            <span class="service-price">$27.000</span>
+                        </div>
+                        <p class="service-desc">Servicio completo de corte de cabello combinado con perfilado y ritual de barba.</p>
+                    </div>
+                    <div>
+                        <div class="service-meta">
+                            <span><i class="fa-regular fa-clock"></i> 60 min</span>
+                            <button onclick="selectServiceForBooking('Corte + Barba', '$27.000')" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.7rem;">RESERVAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div>
+                        <div class="service-header">
+                            <h3 class="service-name">Corte + Limpieza Facial</h3>
+                            <span class="service-price">$27.000</span>
+                        </div>
+                        <p class="service-desc">Corte de cabello acompañado de tratamiento facial purificante e hidratante.</p>
+                    </div>
+                    <div>
+                        <div class="service-meta">
+                            <span><i class="fa-regular fa-clock"></i> 60 min</span>
+                            <button onclick="selectServiceForBooking('Corte + Limpieza Facial', '$27.000')" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.7rem;">RESERVAR</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="services-grid" id="tab-color" style="display: none;">
+                <div class="service-card">
+                    <div>
+                        <div class="service-header">
+                            <h3 class="service-name">Mechas y Color Global (Masculino)</h3>
+                            <span class="service-price">$90.000</span>
+                        </div>
+                        <p class="service-desc">Decoloración de alta gama, matización y diseño de mechas o tinte global masculino.</p>
+                    </div>
+                    <div>
+                        <div class="service-meta">
+                            <span><i class="fa-regular fa-clock"></i> 120 min</span>
+                            <button onclick="selectServiceForBooking('Mechas y Color Global (Masculino)', '$90.000')" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.7rem;">RESERVAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div>
+                        <div class="service-header">
+                            <h3 class="service-name">Rizos Permanentes</h3>
+                            <span class="service-price">$75.000</span>
+                        </div>
+                        <p class="service-desc">Tratamiento de textura para crear rizos definidos con nutrición capilar intensiva.</p>
+                    </div>
+                    <div>
+                        <div class="service-meta">
+                            <span><i class="fa-regular fa-clock"></i> 90 min</span>
+                            <button onclick="selectServiceForBooking('Rizos Permanentes', '$75.000')" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.7rem;">RESERVAR</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
