@@ -118,6 +118,8 @@
             .item { grid-template-columns: 70px minmax(0, 1fr); }
             .tel { grid-column: 2; justify-self: start; }
         }
+        .linkbtn { background: none; border: 0; padding: 0; margin-top: 14px; color: inherit; opacity: .75; text-decoration: underline; cursor: pointer; font: inherit; font-size: .9em; letter-spacing: normal; text-transform: none; }
+        .linkbtn:hover { opacity: 1; }
     </style>
 </head>
 <body>
@@ -139,7 +141,23 @@
                     <button type="submit" id="loginBtn">Entrar</button>
                     <button type="button" class="ghost" id="signupBtn">Crear mi clave</button>
                 </div>
+                <button type="button" class="linkbtn" id="forgotBtn">¿Olvidaste tu clave?</button>
                 <p class="msg" id="loginMsg" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <section id="resetView" hidden>
+            <h1>Nueva clave</h1>
+            <p class="lead">Escribe tu nueva clave dos veces.</p>
+            <form class="card" id="resetForm">
+                <label for="newPassword">Nueva clave</label>
+                <input type="password" id="newPassword" autocomplete="new-password" minlength="8" required>
+                <label for="newPassword2">Repite la clave</label>
+                <input type="password" id="newPassword2" autocomplete="new-password" minlength="8" required>
+                <div class="row">
+                    <button type="submit" id="resetBtn">Guardar clave</button>
+                </div>
+                <p class="msg" id="resetMsg" role="status" aria-live="polite"></p>
             </form>
         </section>
 
@@ -168,6 +186,8 @@
         const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 
         const $ = id => document.getElementById(id);
+        const PAGE_URL = location.origin + location.pathname;
+        const REDIRECT = '?redirect_to=' + encodeURIComponent(PAGE_URL);
         let session = null;
         try { session = JSON.parse(sessionStorage.getItem('black-sesion') || 'null'); } catch (e) { session = null; }
 
@@ -200,12 +220,16 @@
             return data;
         }
 
+        function correoDelToken(t) {
+            try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch (e) { return ''; }
+        }
+
         function guardarSesion(data) {
             session = {
                 access_token: data.access_token,
                 refresh_token: data.refresh_token,
                 expires_at: Date.now() + (data.expires_in || 3600) * 1000,
-                email: data.user && data.user.email
+                email: (data.user && data.user.email) || correoDelToken(data.access_token)
             };
             try { sessionStorage.setItem('black-sesion', JSON.stringify(session)); } catch (e) {}
         }
@@ -226,6 +250,7 @@
             session = null;
             try { sessionStorage.removeItem('black-sesion'); } catch (e) {}
             $('agendaView').hidden = true;
+            $('resetView').hidden = true;
             $('loginView').hidden = false;
             $('who').textContent = '';
         }
@@ -309,7 +334,7 @@
             }
             $('signupBtn').disabled = true;
             try {
-                await auth('signup', { email, password });
+                await auth('signup' + REDIRECT, { email, password });
                 $('password').value = '';
                 msg.textContent = 'Listo. Revisa tu correo y abre el enlace de confirmación; después entra con tu clave.';
             } catch (e) {
@@ -320,10 +345,82 @@
             }
         });
 
+        $('forgotBtn').addEventListener('click', async () => {
+            const msg = $('loginMsg');
+            const email = $('email').value.trim();
+            if (!email) {
+                msg.className = 'msg error';
+                msg.textContent = 'Escribe tu correo arriba y vuelve a tocar "¿Olvidaste tu clave?".';
+                $('email').focus();
+                return;
+            }
+            $('forgotBtn').disabled = true;
+            try {
+                await auth('recover' + REDIRECT, { email });
+            } catch (e) { /* mismo mensaje, para no revelar qué correos existen */ }
+            msg.className = 'msg';
+            msg.textContent = 'Si ese correo tiene clave, te llegará un enlace para crear una nueva. Revisa también el spam.';
+            $('forgotBtn').disabled = false;
+        });
+
+        $('resetForm').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const msg = $('resetMsg');
+            const p1 = $('newPassword').value, p2 = $('newPassword2').value;
+            if (p1.length < 8 || p1 !== p2) {
+                msg.className = 'msg error';
+                msg.textContent = p1 !== p2 ? 'Las dos claves no coinciden.' : 'La clave debe tener al menos 8 caracteres.';
+                return;
+            }
+            $('resetBtn').disabled = true;
+            try {
+                const token = await tokenVigente();
+                const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ password: p1 })
+                });
+                if (!res.ok) throw new Error('reset');
+                $('newPassword').value = '';
+                $('newPassword2').value = '';
+                $('resetView').hidden = true;
+                mostrarAgenda();
+            } catch (e) {
+                msg.className = 'msg error';
+                msg.textContent = 'No se pudo guardar. Pide un enlace nuevo con "¿Olvidaste tu clave?".';
+            } finally {
+                $('resetBtn').disabled = false;
+            }
+        });
+
         $('reloadBtn').addEventListener('click', cargarAgenda);
         $('logoutBtn').addEventListener('click', salir);
 
-        if (session && session.access_token) mostrarAgenda();
+        // Enlaces que llegan por correo (confirmar cuenta o restablecer clave)
+        const hash = new URLSearchParams(location.hash.slice(1));
+        if (location.hash) history.replaceState(null, '', PAGE_URL);
+        if (hash.get('access_token')) {
+            guardarSesion({
+                access_token: hash.get('access_token'),
+                refresh_token: hash.get('refresh_token'),
+                expires_in: Number(hash.get('expires_in')) || 3600,
+                user: null
+            });
+            if (hash.get('type') === 'recovery') {
+                $('loginView').hidden = true;
+                $('agendaView').hidden = true;
+                $('resetView').hidden = false;
+                $('newPassword').focus();
+            } else {
+                mostrarAgenda();
+            }
+        } else {
+            if (hash.get('error_description') || hash.get('error')) {
+                $('loginMsg').className = 'msg error';
+                $('loginMsg').textContent = 'Ese enlace ya venció o no es válido. Pide uno nuevo.';
+            }
+            if (session && session.access_token) mostrarAgenda();
+        }
     }
     </script>
 </body>
