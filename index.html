@@ -1525,7 +1525,6 @@
     </section>
 
    <div id="servicios-container"></div>
-<div id="equipo-container"></div>
     <section class="section-padding" id="reservas" style="background-color: var(--bg-tertiary);">
         <div class="container">
             <div class="text-center">
@@ -1907,7 +1906,7 @@
         </div>
     </section>
 
-    <section class="section-padding" style="background-color: var(--bg-secondary);">
+    <section class="section-padding" id="equipo" style="background-color: var(--bg-secondary);">
         <div class="container">
             <div class="text-center">
                 <h2 class="section-title">EQUIPO BLACK</h2>
@@ -2465,16 +2464,6 @@ fetch("secciones/servicios.html")
     })
     .catch(error => {
         console.error("Error al cargar servicios:", error);
-    });
-</script>
-<script>
-fetch("secciones/equipo.html")
-    .then(response => response.text())
-    .then(data => {
-        document.getElementById("equipo-container").innerHTML = data;
-    })
-    .catch(error => {
-        console.error("Error al cargar equipo:", error);
     });
 </script>
 </body>
