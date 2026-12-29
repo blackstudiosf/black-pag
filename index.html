@@ -186,6 +186,25 @@
             line-height: 1;
         }
 
+        .logo img {
+            height: 22px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .hero-title img {
+            width: clamp(240px, 46vw, 620px);
+            height: auto;
+            margin: 0 auto 6px;
+            object-fit: contain;
+        }
+
+        .footer-logo img {
+            height: 30px;
+            width: auto;
+            object-fit: contain;
+        }
+
         .nav-links {
             display: flex;
             align-items: center;
@@ -1443,7 +1462,7 @@
 
     <header>
         <div class="container nav-container">
-            <a href="#" class="logo">BLACK</a>
+            <a href="#" class="logo" aria-label="BLACK, ir al inicio"><img src="imagenes/logo-black.svg" alt="BLACK"></a>
             
             <ul class="nav-links" id="navLinks">
                 <li><a href="#servicios"><span class="nav-num">01</span>Servicios</a></li>
@@ -1488,7 +1507,7 @@
     <section class="hero" id="home">
         <div class="hero-content">
             <span class="tag">Salón de Peluquería Black</span>
-            <h1 class="hero-title">BLACK</h1>
+            <h1 class="hero-title"><img src="imagenes/logo-black.svg" alt="BLACK"></h1>
             <p class="hero-tagline">Estilo. Identidad.</p>
             <p class="hero-description">Una experiencia de peluquería y barbería diseñada para quienes buscan algo más.</p>
             <div class="hero-buttons">
@@ -1947,7 +1966,7 @@
         <div class="container">
             <div class="footer-grid">
                 <div>
-                    <div class="footer-logo">BLACK</div>
+                    <div class="footer-logo"><img src="imagenes/logo-black.svg" alt="BLACK"></div>
                     <p class="footer-text">Salón de peluquería, barbería premium y marca de estilo de vida.</p>
                 </div>
                 <div>
