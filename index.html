@@ -886,7 +886,7 @@
         }
 
         .product-image {
-            height: 320px;
+            aspect-ratio: 4 / 5;
             width: 100%;
             overflow: hidden;
             position: relative;
@@ -895,6 +895,7 @@
         .product-image img {
             width: 100%;
             height: 100%;
+            object-position: center bottom;
             transition: transform 0.5s ease;
         }
 
@@ -919,6 +920,13 @@
             font-size: 1rem;
             font-weight: 600;
             margin-bottom: 8px;
+        }
+
+        .product-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 300;
+            margin-bottom: 12px;
         }
 
         .product-price {
@@ -1604,54 +1612,183 @@
             <div class="filter-bar">
                 <button class="filter-btn active" onclick="filterProducts('all')">Todos</button>
                 <button class="filter-btn" onclick="filterProducts('cabello')">Cabello</button>
-                <button class="filter-btn" onclick="filterProducts('barba')">Barba</button>
+                <!-- <button class="filter-btn" onclick="filterProducts('barba')">Barba</button> -->
                 <button class="filter-btn" onclick="filterProducts('styling')">Peinado</button>
             </div>
 
             <div class="products-grid">
                 <div class="product-card" data-category="styling">
-                    <span class="product-badge">MÁS VENDIDO</span>
                     <div class="product-image">
-                        <img src="https://images.unsplash.com/photo-1608248597260-22c6082e66ef?q=80&w=1000&auto=format&fit=crop" alt="Producto">
+                        <img src="imagenes/productos/hair-styling-powder.jpg" alt="Slick Gorilla Hair Styling Powder" loading="lazy">
                     </div>
                     <div class="product-info">
-                        <div class="product-category">Peinado</div>
-                        <h3 class="product-title">[NOMBRE DEL PRODUCTO]</h3>
-                        <div class="product-price">[PRECIO]</div>
+                        <div class="product-category">Slick Gorilla · Peinado · 20 g</div>
+                        <h3 class="product-title">Hair Styling Powder</h3>
+                        <p class="product-desc">Polvo texturizador de acabado mate y fijación media a fuerte. Da volumen y textura, y sirve para cualquier tipo de cabello.</p>
+                        <div class="product-price">$24.990</div>
                         <div class="product-actions">
-                            <button class="btn btn-outline" onclick="openProductModal('[NOMBRE DEL PRODUCTO]', '[PRECIO]')">VER</button>
-                            <button class="btn btn-primary" onclick="addToCart('[NOMBRE DEL PRODUCTO]', '[PRECIO]')">COMPRAR</button>
+                            <button class="btn btn-outline" onclick="openProductModal('Hair Styling Powder', '$24.990', 'Polvo texturizador de acabado mate y fijación media a fuerte. Da volumen y textura, y sirve para cualquier tipo de cabello.')">VER</button>
+                            <button class="btn btn-primary" onclick="addToCart('Hair Styling Powder', '$24.990')">COMPRAR</button>
                         </div>
                     </div>
                 </div>
 
-                <div class="product-card" data-category="barba">
-                    <span class="product-badge">EDICIÓN BLACK</span>
+                <div class="product-card" data-category="styling">
                     <div class="product-image">
-                        <img src="https://images.unsplash.com/photo-1626285861696-9f0bf5a49c6d?q=80&w=1000&auto=format&fit=crop" alt="Producto">
+                        <img src="imagenes/productos/sea-salt-spray.jpg" alt="Slick Gorilla Sea Salt Spray" loading="lazy">
                     </div>
                     <div class="product-info">
-                        <div class="product-category">Barba</div>
-                        <h3 class="product-title">[NOMBRE DEL PRODUCTO]</h3>
-                        <div class="product-price">[PRECIO]</div>
+                        <div class="product-category">Slick Gorilla · Peinado · 200 ml</div>
+                        <h3 class="product-title">Sea Salt Spray</h3>
+                        <p class="product-desc">Spray de sal marina que da cuerpo y textura. Se usa con el cabello mojado o seco, y como base antes de secar.</p>
+                        <div class="product-price">$25.990</div>
                         <div class="product-actions">
-                            <button class="btn btn-outline" onclick="openProductModal('[NOMBRE DEL PRODUCTO]', '[PRECIO]')">VER</button>
-                            <button class="btn btn-primary" onclick="addToCart('[NOMBRE DEL PRODUCTO]', '[PRECIO]')">COMPRAR</button>
+                            <button class="btn btn-outline" onclick="openProductModal('Sea Salt Spray', '$25.990', 'Spray de sal marina que da cuerpo y textura. Se usa con el cabello mojado o seco, y como base antes de secar.')">VER</button>
+                            <button class="btn btn-primary" onclick="addToCart('Sea Salt Spray', '$25.990')">COMPRAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="styling">
+                    <div class="product-image">
+                        <img src="imagenes/productos/light-work.jpg" alt="Slick Gorilla Light Work" loading="lazy">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-category">Slick Gorilla · Peinado · 70 g</div>
+                        <h3 class="product-title">Light Work</h3>
+                        <p class="product-desc">Cera de acabado mate y textura ligera. Dura todo el día y se puede volver a moldear.</p>
+                        <div class="product-price">$25.990</div>
+                        <div class="product-actions">
+                            <button class="btn btn-outline" onclick="openProductModal('Light Work', '$25.990', 'Cera de acabado mate y textura ligera. Dura todo el día y se puede volver a moldear.')">VER</button>
+                            <button class="btn btn-primary" onclick="addToCart('Light Work', '$25.990')">COMPRAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="styling">
+                    <div class="product-image">
+                        <img src="imagenes/productos/clay-pomade.jpg" alt="Slick Gorilla Clay Pomade" loading="lazy">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-category">Slick Gorilla · Peinado · 70 g</div>
+                        <h3 class="product-title">Clay Pomade</h3>
+                        <p class="product-desc">Pomada de arcilla con fijación fuerte que define y da textura al instante. Dura todo el día.</p>
+                        <div class="product-price">$25.990</div>
+                        <div class="product-actions">
+                            <button class="btn btn-outline" onclick="openProductModal('Clay Pomade', '$25.990', 'Pomada de arcilla con fijación fuerte que define y da textura al instante. Dura todo el día.')">VER</button>
+                            <button class="btn btn-primary" onclick="addToCart('Clay Pomade', '$25.990')">COMPRAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="styling">
+                    <div class="product-image">
+                        <img src="imagenes/productos/hair-spray.jpg" alt="Slick Gorilla Hair Spray" loading="lazy">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-category">Slick Gorilla · Peinado · 200 ml</div>
+                        <h3 class="product-title">Hair Spray</h3>
+                        <p class="product-desc">Laca de fijación extra fuerte y acabado mate que dura todo el día.</p>
+                        <div class="product-price">$25.990</div>
+                        <div class="product-actions">
+                            <button class="btn btn-outline" onclick="openProductModal('Hair Spray', '$25.990', 'Laca de fijación extra fuerte y acabado mate que dura todo el día.')">VER</button>
+                            <button class="btn btn-primary" onclick="addToCart('Hair Spray', '$25.990')">COMPRAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="styling">
+                    <div class="product-image">
+                        <img src="imagenes/productos/cream-styler.jpg" alt="Slick Gorilla Cream Styler" loading="lazy">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-category">Slick Gorilla · Peinado · 100 ml</div>
+                        <h3 class="product-title">Cream Styler</h3>
+                        <p class="product-desc">Crema de peinado de fijación ligera a media y acabado natural. Da brillo, hidrata y controla el frizz.</p>
+                        <div class="product-price">$25.990</div>
+                        <div class="product-actions">
+                            <button class="btn btn-outline" onclick="openProductModal('Cream Styler', '$25.990', 'Crema de peinado de fijación ligera a media y acabado natural. Da brillo, hidrata y controla el frizz.')">VER</button>
+                            <button class="btn btn-primary" onclick="addToCart('Cream Styler', '$25.990')">COMPRAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="styling">
+                    <div class="product-image">
+                        <img src="imagenes/productos/curl-cream.jpg" alt="Slick Gorilla Curl Cream" loading="lazy">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-category">Slick Gorilla · Peinado · 100 ml</div>
+                        <h3 class="product-title">Curl Cream</h3>
+                        <p class="product-desc">Crema para rizos que hidrata, controla el frizz y activa y define el rizo.</p>
+                        <div class="product-price">$25.990</div>
+                        <div class="product-actions">
+                            <button class="btn btn-outline" onclick="openProductModal('Curl Cream', '$25.990', 'Crema para rizos que hidrata, controla el frizz y activa y define el rizo.')">VER</button>
+                            <button class="btn btn-primary" onclick="addToCart('Curl Cream', '$25.990')">COMPRAR</button>
                         </div>
                     </div>
                 </div>
 
                 <div class="product-card" data-category="cabello">
                     <div class="product-image">
-                        <img src="https://images.unsplash.com/photo-1535585209827-a15fcdbc4c2d?q=80&w=1000&auto=format&fit=crop" alt="Producto">
+                        <img src="imagenes/productos/no-yellow-shampoo.jpg" alt="Slick Gorilla No Yellow Shampoo" loading="lazy">
                     </div>
                     <div class="product-info">
-                        <div class="product-category">Cabello</div>
-                        <h3 class="product-title">[NOMBRE DEL PRODUCTO]</h3>
-                        <div class="product-price">[PRECIO]</div>
+                        <div class="product-category">Slick Gorilla · Cabello · 200 ml</div>
+                        <h3 class="product-title">No Yellow Shampoo</h3>
+                        <p class="product-desc">Shampoo que limpia, acondiciona y quita los tonos amarillos y cobrizos del cabello decolorado.</p>
+                        <div class="product-price">$25.990</div>
                         <div class="product-actions">
-                            <button class="btn btn-outline" onclick="openProductModal('[NOMBRE DEL PRODUCTO]', '[PRECIO]')">VER</button>
-                            <button class="btn btn-primary" onclick="addToCart('[NOMBRE DEL PRODUCTO]', '[PRECIO]')">COMPRAR</button>
+                            <button class="btn btn-outline" onclick="openProductModal('No Yellow Shampoo', '$25.990', 'Shampoo que limpia, acondiciona y quita los tonos amarillos y cobrizos del cabello decolorado.')">VER</button>
+                            <button class="btn btn-primary" onclick="addToCart('No Yellow Shampoo', '$25.990')">COMPRAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="cabello">
+                    <div class="product-image">
+                        <img src="imagenes/productos/daily-2-en-1.jpg" alt="Slick Gorilla Daily 2 en 1 Shampoo y Acondicionador" loading="lazy">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-category">Slick Gorilla · Cabello · 200 ml</div>
+                        <h3 class="product-title">Daily 2 en 1 Shampoo y Acondicionador</h3>
+                        <p class="product-desc">Shampoo y acondicionador de uso diario que desenreda, suaviza, da brillo y ayuda a dar volumen.</p>
+                        <div class="product-price">$25.990</div>
+                        <div class="product-actions">
+                            <button class="btn btn-outline" onclick="openProductModal('Daily 2 en 1 Shampoo y Acondicionador', '$25.990', 'Shampoo y acondicionador de uso diario que desenreda, suaviza, da brillo y ayuda a dar volumen.')">VER</button>
+                            <button class="btn btn-primary" onclick="addToCart('Daily 2 en 1 Shampoo y Acondicionador', '$25.990')">COMPRAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="cabello">
+                    <div class="product-image">
+                        <img src="imagenes/productos/hair-scalp-scrub.jpg" alt="Slick Gorilla Hair &amp; Scalp Scrub" loading="lazy">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-category">Slick Gorilla · Cabello · 220 g</div>
+                        <h3 class="product-title">Hair &amp; Scalp Scrub</h3>
+                        <p class="product-desc">Exfoliante con sal marina que limpia el cabello y el cuero cabelludo, quita restos de producto y exceso de grasa, y nutre.</p>
+                        <div class="product-price">$27.990</div>
+                        <div class="product-actions">
+                            <button class="btn btn-outline" onclick="openProductModal('Hair &amp; Scalp Scrub', '$27.990', 'Exfoliante con sal marina que limpia el cabello y el cuero cabelludo, quita restos de producto y exceso de grasa, y nutre.')">VER</button>
+                            <button class="btn btn-primary" onclick="addToCart('Hair &amp; Scalp Scrub', '$27.990')">COMPRAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="cabello">
+                    <div class="product-image">
+                        <img src="imagenes/productos/detox.jpg" alt="Slick Gorilla Detox Shampoo y Acondicionador" loading="lazy">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-category">Slick Gorilla · Cabello · 220 ml</div>
+                        <h3 class="product-title">Detox Shampoo y Acondicionador</h3>
+                        <p class="product-desc">Limpieza profunda que quita la acumulación de productos, suaviza el cabello y controla el frizz.</p>
+                        <div class="product-price">$25.990</div>
+                        <div class="product-actions">
+                            <button class="btn btn-outline" onclick="openProductModal('Detox Shampoo y Acondicionador', '$25.990', 'Limpieza profunda que quita la acumulación de productos, suaviza el cabello y controla el frizz.')">VER</button>
+                            <button class="btn btn-primary" onclick="addToCart('Detox Shampoo y Acondicionador', '$25.990')">COMPRAR</button>
                         </div>
                     </div>
                 </div>
@@ -1810,7 +1947,7 @@
         <span class="modal-close" id="closeModal">&times;</span>
         <h3 class="section-title" id="modalTitle" style="font-size: 1.5rem; margin-bottom: 10px;">[NOMBRE PRODUCTO]</h3>
         <p id="modalPrice" style="font-weight: 600; font-size: 1.2rem; margin-bottom: 20px;">[PRECIO]</p>
-        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
+        <p id="modalDesc" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
             Fórmula exclusiva para el cuidado capilar. Elaborado con ingredientes seleccionados para garantizar resultados de calidad profesional en casa.
         </p>
         <button class="btn btn-primary" style="width: 100%;" onclick="addToCartFromModal()">AÑADIR AL CARRITO</button>
@@ -2220,8 +2357,9 @@
 
         closeModalBtn.addEventListener('click', closeModal);
 
-        function openProductModal(name, price) {
+        function openProductModal(name, price, desc) {
             currentModalProduct = { name, price };
+            if (desc) document.getElementById('modalDesc').textContent = desc;
             document.getElementById('modalTitle').textContent = name;
             document.getElementById('modalPrice').textContent = price;
             productModal.classList.add('active');
