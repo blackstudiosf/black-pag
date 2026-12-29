@@ -1075,6 +1075,13 @@
             width: 100%;
         }
 
+        .team-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+        }
+
         .team-info {
             padding: 25px;
         }
@@ -1469,8 +1476,8 @@
                 <li><a href="#productos"><span class="nav-num">02</span>Black By Eduardo Bravo</a></li>
                 <!-- <li><a href="#ropa"><span class="nav-num">03</span>Ropa</a></li> -->
                 <li><a href="#nosotros"><span class="nav-num">03</span>Nosotros</a></li>
-                <li><a href="#galeria"><span class="nav-num">04</span>Galería</a></li>
-                <li><a href="#contacto"><span class="nav-num">05</span>Contacto</a></li>
+                <!-- <li><a href="#galeria"><span class="nav-num">04</span>Galería</a></li> -->
+                <li><a href="#contacto"><span class="nav-num">04</span>Contacto</a></li>
             </ul>
 
             <div class="nav-actions">
@@ -1518,7 +1525,6 @@
     </section>
 
    <div id="servicios-container"></div>
-<div id="equipo-container"></div>
     <section class="section-padding" id="reservas" style="background-color: var(--bg-tertiary);">
         <div class="container">
             <div class="text-center">
@@ -1866,8 +1872,7 @@
 
             <div style="margin-top: 80px;">
                 <div class="text-center">
-                    <span class="tag">El Proceso</span>
-                    <h2 class="section-title">EXPERIENCIA BLACK</h2>
+                    <h2 class="section-title">TU VISITA PASO A PASO</h2>
                 </div>
                 <div class="timeline">
                     <div class="step-card">
@@ -1900,7 +1905,7 @@
         </div>
     </section>
 
-    <section class="section-padding" style="background-color: var(--bg-secondary);">
+    <section class="section-padding" id="equipo" style="background-color: var(--bg-secondary);">
         <div class="container">
             <div class="text-center">
                 <h2 class="section-title">EQUIPO BLACK</h2>
@@ -1910,53 +1915,40 @@
             <div class="team-grid">
                 <div class="team-card">
                     <div class="team-image">
-                        <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=1000&auto=format&fit=crop" alt="Profesional">
+                        <img src="imagenes/eduardo.jpeg" alt="Eduardo Bravo">
                     </div>
                     <div class="team-info">
                         <h3 class="team-name">Eduardo Bravo</h3>
                         <div class="team-role">Peluquero Profesional</div>
-                        <p class="team-desc">Especialista en cortes de autor, degradados y colorimetría masculina.</p>
+                        <p class="team-desc">Lleva unos sólidos 4 años cortando el cabello como peluquero profesional.</p>
                         <a href="#reservas" class="btn btn-outline" style="width: 100%; font-size: 0.7rem;">RESERVAR CON EDUARDO</a>
                     </div>
                 </div>
 
                 <div class="team-card">
                     <div class="team-image">
-                        <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=1000&auto=format&fit=crop" alt="Profesional">
+                        <img src="imagenes/esteban.jpeg" alt="Esteban Fuentes">
                     </div>
                     <div class="team-info">
-                        <h3 class="team-name">[NOMBRE PROFESIONAL]</h3>
-                        <div class="team-role">Estilista Creativa</div>
-                        <p class="team-desc">Experta en peinados de tendencia, tratamientos capilares y corte femenino.</p>
-                        <a href="#reservas" class="btn btn-outline" style="width: 100%; font-size: 0.7rem;">RESERVAR CON [NOMBRE]</a>
+                        <h3 class="team-name">Esteban Fuentes</h3>
+                        <div class="team-role">Barbero Profesional</div>
+                        <p class="team-desc">Lleva más de un año cortando el cabello como barbero profesional.</p>
+                        <a href="#reservas" class="btn btn-outline" style="width: 100%; font-size: 0.7rem;">RESERVAR CON ESTEBAN</a>
+                    </div>
+                </div>
+
+                <div class="team-card">
+                    <div class="team-image">
+                        <img src="imagenes/Amaro.jpeg" alt="Amaro Zambrano">
+                    </div>
+                    <div class="team-info">
+                        <h3 class="team-name">Amaro Zambrano</h3>
+                        <div class="team-role">Barbero Profesional</div>
+                        <p class="team-desc">Lleva cerca de 5 años cortando el cabello de forma profesional.</p>
+                        <a href="#reservas" class="btn btn-outline" style="width: 100%; font-size: 0.7rem;">RESERVAR CON AMARO</a>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <section class="section-padding" id="galeria">
-        <div class="container">
-            <div class="text-center">
-                <span class="tag">Nuestros Trabajos</span>
-                <h2 class="section-title">GALERÍA</h2>
-            </div>
-            <div class="gallery-grid">
-                <div class="gallery-item"><img src="https://images.unsplash.com/photo-1517832606299-7ae9b720a186?q=80&w=800&auto=format&fit=crop" alt="Editorial"></div>
-                <div class="gallery-item"><img src="https://images.unsplash.com/photo-1622286342621-4bd786c2447c?q=80&w=800&auto=format&fit=crop" alt="Barbería"></div>
-                <div class="gallery-item"><img src="https://images.unsplash.com/photo-1503951914875-452162b0f3f1?q=80&w=800&auto=format&fit=crop" alt="Corte"></div>
-            </div>
-        </div>
-    </section>
-
-    <section class="section-padding text-center" style="background-color: var(--bg-tertiary);">
-        <div class="container">
-            <span class="tag">Comunidad</span>
-            <h2 class="section-title">SIGUE A BLACK</h2>
-            <p class="subtitle">Síguenos y descubre el universo BLACK diariamente.</p>
-            <a href="https://www.instagram.com/black_chile/" target="_blank" class="btn btn-primary" style="margin-top: 10px;">
-                <i class="fa-brands fa-instagram"></i> @BLACK
-            </a>
         </div>
     </section>
 
@@ -1982,12 +1974,7 @@
 <a href="https://www.instagram.com/black_chile/" target="_blank" rel="noopener noreferrer" class="instagram-link">
     <span>Instagram</span>
     <strong>@black_chile</strong>
-</a>                    <ul class="footer-links">
-                        <li><a href="#">[DIRECCIÓN]</a></li>
-                        <li><a href="#">[WHATSAPP]</a></li>
-                        <li><a href="#">@[INSTAGRAM]</a></li>
-                    </ul>
-                </div>
+</a>                </div>
             </div>
             <div class="footer-bottom">
                 <p>&copy; 2026 BLACK. Todos los derechos reservados.</p>
@@ -2446,16 +2433,6 @@ fetch("secciones/servicios.html")
     })
     .catch(error => {
         console.error("Error al cargar servicios:", error);
-    });
-</script>
-<script>
-fetch("secciones/equipo.html")
-    .then(response => response.text())
-    .then(data => {
-        document.getElementById("equipo-container").innerHTML = data;
-    })
-    .catch(error => {
-        console.error("Error al cargar equipo:", error);
     });
 </script>
 </body>
