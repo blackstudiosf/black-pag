@@ -583,6 +583,59 @@
             background: var(--bg-primary);
         }
 
+        .time-slot.taken {
+            opacity: 0.3;
+            text-decoration: line-through;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .barber-picker {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 10px;
+        }
+
+        .barber-option {
+            padding: 16px 18px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            font-family: var(--font-heading);
+            font-size: 0.95rem;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            text-align: left;
+            transition: var(--transition);
+        }
+
+        .barber-option:hover {
+            border-color: var(--border-hover);
+            color: var(--text-main);
+        }
+
+        .barber-option[aria-checked="true"] {
+            background-color: var(--accent-white);
+            border-color: var(--accent-white);
+            color: var(--bg-primary);
+        }
+
+        .booking-result {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .booking-result.ok {
+            border: 1px solid var(--accent-white);
+            padding: 16px 18px;
+        }
+
+        .booking-result.error {
+            border: 1px solid #c0392b;
+            color: #ff8a80;
+            padding: 12px 16px;
+        }
+
         .time-slot:hover {
             border-color: var(--accent-white);
         }
@@ -1564,9 +1617,18 @@
                         </div>
                     </div>
 
+                    <div class="form-group" style="margin-bottom: 25px;">
+                        <label id="barberPickerLabel">2. ¿Con quién te quieres atender?</label>
+                        <div class="barber-picker" id="barberPicker" role="radiogroup" aria-labelledby="barberPickerLabel">
+                            <button type="button" class="barber-option" role="radio" aria-checked="false" data-barbero="1">Eduardo Bravo</button>
+                            <button type="button" class="barber-option" role="radio" aria-checked="false" data-barbero="2">Esteban Fuentes</button>
+                            <button type="button" class="barber-option" role="radio" aria-checked="false" data-barbero="3">Amaro Zambrano</button>
+                        </div>
+                    </div>
+
                     <div class="booking-layout">
                         <div>
-                            <label style="font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 8px;">2. Selecciona el Día</label>
+                            <label style="font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 8px;">3. Selecciona el Día</label>
                             <div class="calendar-card">
                                 <div class="calendar-header">
                                     <button type="button" class="calendar-nav-btn" id="prevMonthBtn"><i class="fa-solid fa-chevron-left"></i></button>
@@ -1582,7 +1644,7 @@
                         </div>
 
                         <div class="time-slots-container">
-                            <label style="font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); display: block;">3. Selecciona la Hora</label>
+                            <label style="font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); display: block;">4. Selecciona la Hora</label>
                             <div class="time-grid" id="timeGrid">
                                 <div class="time-slot" onclick="selectTimeSlot(this, '10:00 hrs')">10:00 hrs</div>
                                 <div class="time-slot" onclick="selectTimeSlot(this, '11:00 hrs')">11:00 hrs</div>
@@ -1597,7 +1659,7 @@
                     </div>
 
                     <div class="booking-summary-box">
-                        <label style="font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 15px;">4. Tus Datos de Contacto</label>
+                        <label style="font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 15px;">5. Tus Datos de Contacto</label>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
                             <div class="form-group">
                                 <label>Nombre Completo</label>
@@ -1613,7 +1675,8 @@
                             </div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 15px;">CONFIRMAR RESERVA EN LÍNEA</button>
+                        <button type="submit" class="btn btn-primary" id="bookingSubmit" style="width: 100%; margin-top: 15px;">CONFIRMAR RESERVA EN LÍNEA</button>
+                        <div class="booking-result" id="bookingResult" role="status" aria-live="polite"></div>
                     </div>
                 </form>
 
@@ -1921,7 +1984,7 @@
                         <h3 class="team-name">Eduardo Bravo</h3>
                         <div class="team-role">Peluquero Profesional</div>
                         <p class="team-desc">Lleva unos sólidos 4 años cortando el cabello como peluquero profesional.</p>
-                        <a href="#reservas" class="btn btn-outline" style="width: 100%; font-size: 0.7rem;">RESERVAR CON EDUARDO</a>
+                        <a href="#reservas" class="btn btn-outline" style="width: 100%; font-size: 0.7rem;" onclick="selectBarber(1)">RESERVAR CON EDUARDO</a>
                     </div>
                 </div>
 
@@ -1933,7 +1996,7 @@
                         <h3 class="team-name">Esteban Fuentes</h3>
                         <div class="team-role">Barbero Profesional</div>
                         <p class="team-desc">Lleva más de un año cortando el cabello como barbero profesional.</p>
-                        <a href="#reservas" class="btn btn-outline" style="width: 100%; font-size: 0.7rem;">RESERVAR CON ESTEBAN</a>
+                        <a href="#reservas" class="btn btn-outline" style="width: 100%; font-size: 0.7rem;" onclick="selectBarber(2)">RESERVAR CON ESTEBAN</a>
                     </div>
                 </div>
 
@@ -1945,7 +2008,7 @@
                         <h3 class="team-name">Amaro Zambrano</h3>
                         <div class="team-role">Barbero Profesional</div>
                         <p class="team-desc">Lleva cerca de 5 años cortando el cabello de forma profesional.</p>
-                        <a href="#reservas" class="btn btn-outline" style="width: 100%; font-size: 0.7rem;">RESERVAR CON AMARO</a>
+                        <a href="#reservas" class="btn btn-outline" style="width: 100%; font-size: 0.7rem;" onclick="selectBarber(3)">RESERVAR CON AMARO</a>
                     </div>
                 </div>
             </div>
@@ -2221,6 +2284,10 @@
         let currentDate = new Date();
         let selectedDate = null;
         let selectedTime = null;
+        let selectedISO = null;
+        let selectedBarber = null;
+        const SUPABASE_URL = 'https://vsabpmxrmrfybadkwflm.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZzYWJwbXhybXJmeWJhZGt3ZmxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzMDczNzAsImV4cCI6MjEwMzg4MzM3MH0.-391X8ZOkEqKOFnGE03G-fck8LmBUZ0ME5ZCRWcfAME';
 
         const calendarDaysGrid = document.getElementById('calendarDaysGrid');
         const calendarMonthTitle = document.getElementById('calendarMonthTitle');
@@ -2267,6 +2334,8 @@
                         document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('selected'));
                         dayCell.classList.add('selected');
                         selectedDate = `${day} de ${monthNames[month]} de ${year}`;
+                        selectedISO = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                        refreshTakenSlots();
                     });
                 }
 
@@ -2294,25 +2363,129 @@
             selectedTime = time;
         }
 
-        function handleBookingSubmit() {
+        const barberNames = { 1: 'Eduardo Bravo', 2: 'Esteban Fuentes', 3: 'Amaro Zambrano' };
+
+        function selectBarber(id) {
+            selectedBarber = id;
+            document.querySelectorAll('.barber-option').forEach(b => {
+                b.setAttribute('aria-checked', String(Number(b.dataset.barbero) === id));
+            });
+            refreshTakenSlots();
+        }
+
+        document.querySelectorAll('.barber-option').forEach(b => {
+            b.addEventListener('click', () => selectBarber(Number(b.dataset.barbero)));
+        });
+
+        async function rpc(name, body) {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'apikey': SUPABASE_KEY,
+                    'Authorization': `Bearer ${SUPABASE_KEY}`
+                },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                const err = new Error((data && data.message) || 'Error');
+                err.code = data && data.message;
+                throw err;
+            }
+            return data;
+        }
+
+        async function refreshTakenSlots() {
+            const slots = document.querySelectorAll('#timeGrid .time-slot');
+            slots.forEach(s => s.classList.remove('taken'));
+            if (!selectedBarber || !selectedISO) return;
+            try {
+                const taken = await rpc('horas_ocupadas', { p_barbero: selectedBarber, p_fecha: selectedISO }) || [];
+                const set = new Set(taken.map(t => typeof t === 'string' ? t : t.horas_ocupadas));
+                slots.forEach(s => {
+                    const hora = s.textContent.trim();
+                    if (set.has(hora)) {
+                        s.classList.add('taken');
+                        if (selectedTime === hora) {
+                            s.classList.remove('selected');
+                            selectedTime = null;
+                        }
+                    }
+                });
+            } catch (e) {
+                console.error('No se pudieron revisar las horas ocupadas', e);
+            }
+        }
+
+        function showBookingResult(kind, text) {
+            const box = document.getElementById('bookingResult');
+            box.className = 'booking-result ' + kind;
+            box.textContent = text;
+        }
+
+        async function handleBookingSubmit() {
             const service = document.getElementById('bookServiceSelect').value;
-            const name = document.getElementById('clientName').value;
+            const name = document.getElementById('clientName').value.trim();
+            const phone = document.getElementById('clientPhone').value.trim();
+            const email = document.getElementById('clientEmail').value.trim();
+            const button = document.getElementById('bookingSubmit');
 
             if (!service) {
                 openServicePicker();
-                alert('Por favor selecciona un servicio.');
+                showBookingResult('error', 'Elige un servicio para continuar.');
                 return;
             }
-            if (!selectedDate) {
-                alert('Por favor selecciona un día en el calendario.');
+            if (!selectedBarber) {
+                showBookingResult('error', 'Elige con quién te quieres atender.');
+                return;
+            }
+            if (!selectedISO) {
+                showBookingResult('error', 'Elige un día en el calendario.');
                 return;
             }
             if (!selectedTime) {
-                alert('Por favor selecciona una hora disponible.');
+                showBookingResult('error', 'Elige una hora disponible.');
                 return;
             }
 
-            alert(`¡Reserva Confirmada!\n\nServicio: ${service}\nFecha: ${selectedDate}\nHora: ${selectedTime}\nCliente: ${name}\n\nNos pondremos en contacto contigo para confirmar los detalles.`);
+            button.disabled = true;
+            button.textContent = 'GUARDANDO TU RESERVA...';
+            try {
+                const id = await rpc('crear_reserva', {
+                    p_servicio: service,
+                    p_barbero: selectedBarber,
+                    p_fecha: selectedISO,
+                    p_hora: selectedTime,
+                    p_nombre: name,
+                    p_telefono: phone,
+                    p_email: email
+                });
+                fetch(`${SUPABASE_URL}/functions/v1/aviso-reserva`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    },
+                    body: JSON.stringify({ id })
+                }).catch(() => {});
+                showBookingResult('ok', `¡Reserva confirmada! ${service} con ${barberNames[selectedBarber]} el ${selectedDate} a las ${selectedTime}. Te esperamos, ${name}.`);
+                document.getElementById('bookingForm').reset();
+                selectedTime = null;
+                document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
+                refreshTakenSlots();
+            } catch (e) {
+                if (e.code === 'HORA_OCUPADA') {
+                    showBookingResult('error', 'Esa hora se acaba de tomar. Elige otra, por favor.');
+                    refreshTakenSlots();
+                } else {
+                    showBookingResult('error', 'No pudimos guardar tu reserva. Inténtalo de nuevo o escríbenos por WhatsApp.');
+                }
+            } finally {
+                button.disabled = false;
+                button.textContent = 'CONFIRMAR RESERVA EN LÍNEA';
+            }
         }
 
         // Inicializar Calendario
