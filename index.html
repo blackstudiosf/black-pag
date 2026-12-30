@@ -619,6 +619,7 @@
             color: var(--bg-primary);
         }
 
+        .time-slot[hidden] { display: none !important; }
         .no-ig { display: flex !important; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.8rem; letter-spacing: 0 !important; text-transform: none !important; cursor: pointer; }
         .no-ig input { width: 16px; height: 16px; accent-color: #fff; }
         .booking-result {
@@ -2423,6 +2424,16 @@
         async function refreshTakenSlots() {
             const slots = document.querySelectorAll('#timeGrid .time-slot');
             slots.forEach(s => s.classList.remove('taken'));
+            // Sábado: se cierra a las 18:00, no se ofrecen las 18 ni las 19.
+            const esSabado = selectedISO && new Date(selectedISO + 'T12:00:00').getDay() === 6;
+            slots.forEach(s => {
+                const h = parseInt(s.textContent, 10);
+                s.hidden = !!esSabado && h >= 18;
+                if (s.hidden && selectedTime === s.textContent.trim()) {
+                    s.classList.remove('selected');
+                    selectedTime = null;
+                }
+            });
             if (!selectedBarber || !selectedISO) return;
             try {
                 const taken = await rpc('horas_ocupadas_dur', { p_barbero: selectedBarber, p_fecha: selectedISO, p_duracion: duracionServicio() }) || [];
