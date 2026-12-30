@@ -653,6 +653,9 @@
             align-items: center;
             gap: 12px;
         }
+        .barber-option[hidden], .sp-option[hidden], .sp-group[hidden], .sp-todos[hidden] { display: none !important; }
+        .sp-todos { display: block; width: 100%; padding: 14px 20px; background: none; border: 0; border-top: 1px solid var(--border-color); color: var(--text-muted); font: inherit; font-size: 0.8rem; letter-spacing: 1px; text-align: left; cursor: pointer; }
+        .sp-todos:hover { color: var(--accent-white); }
         .barber-option img {
             width: 40px;
             height: 40px;
@@ -2473,7 +2476,7 @@
         }
 
         function spOptions() {
-            return Array.from(spPanel.querySelectorAll('.sp-option'));
+            return Array.from(spPanel.querySelectorAll('.sp-option')).filter(o => !o.hidden);
         }
 
         function setSpFocus(i) {
@@ -2713,7 +2716,41 @@
             document.querySelectorAll('.barber-option').forEach(b => {
                 b.setAttribute('aria-checked', String(Number(b.dataset.barbero) === id));
             });
+            filtrarServicios();
             refreshTakenSlots();
+        }
+
+        // Si ya eligió con quién atenderse, el menú muestra solo los servicios que hace esa persona
+        function filtrarServicios() {
+            const b = CONFIG && Array.isArray(CONFIG.barberos) ? CONFIG.barberos.find(x => x.id === selectedBarber) : null;
+            const hace = b && Array.isArray(b.servicios) ? new Set(b.servicios) : null;
+            let grupo = null, visiblesGrupo = 0;
+            const cerrarGrupo = () => { if (grupo) grupo.hidden = visiblesGrupo === 0; };
+            Array.from(spPanel.children).forEach(el => {
+                if (el.classList.contains('sp-group')) { cerrarGrupo(); grupo = el; visiblesGrupo = 0; return; }
+                if (!el.classList.contains('sp-option')) return;
+                const opt = serviceSelect.options[Number(el.dataset.index)];
+                const ok = !hace || (opt && hace.has(spSplit(opt.text).name));
+                el.hidden = !ok;
+                if (ok) visiblesGrupo++;
+            });
+            cerrarGrupo();
+            let todos = spPanel.querySelector('.sp-todos');
+            if (!todos) {
+                todos = document.createElement('button');
+                todos.type = 'button';
+                todos.className = 'sp-todos';
+                todos.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedBarber = null;
+                    document.querySelectorAll('.barber-option').forEach(x => x.setAttribute('aria-checked', 'false'));
+                    filtrarServicios();
+                    refreshTakenSlots();
+                });
+                spPanel.appendChild(todos);
+            }
+            todos.hidden = !hace;
+            if (b) todos.textContent = `Solo servicios de ${b.nombre} · Ver todos`;
         }
 
         document.querySelectorAll('.barber-option').forEach(b => {
@@ -2779,6 +2816,7 @@
             if (elegido) Array.from(serviceSelect.options).forEach((o, i) => { if (o.value && spSplit(o.text).name === elegido) serviceSelect.selectedIndex = i; });
             buildServicePicker();
             syncServicePicker(false);
+            filtrarServicios();
             // Sección de servicios
             ['barberia', 'color'].forEach(cat => {
                 const grid = document.getElementById(cat === 'barberia' ? 'tab-barberia' : 'tab-color');
@@ -2824,6 +2862,7 @@
             if (selectedBarber && !visibles.has(selectedBarber)) {
                 selectedBarber = null;
                 document.querySelectorAll('.barber-option').forEach(b => b.setAttribute('aria-checked', 'false'));
+                filtrarServicios();
             }
         }
         serviceSelect.addEventListener('change', () => { filtrarBarberos(); refreshTakenSlots(); });
