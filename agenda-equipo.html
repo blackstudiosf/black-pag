@@ -399,6 +399,17 @@
             </div>
 
             <div class="admin-sec">
+                <h2>Calificaciones de clientes</h2>
+                <p class="nota">Cuando marcan "Asistió", al cliente le llega un correo para calificar del 1 al 10 la atención y su corte, con un botón para dejar una reseña en Google.</p>
+                <div id="encResumen"></div>
+                <div id="encLista"></div>
+                <label for="resenaUrl">Enlace de reseñas de Google</label>
+                <input type="text" id="resenaUrl" inputmode="url" placeholder="https://search.google.com/local/writereview?placeid=...">
+                <div class="row"><button type="button" id="guardarResena">Guardar enlace</button></div>
+                <p class="msg" id="resenaMsg" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="admin-sec">
                 <h2>Horario de la semana</h2>
                 <p class="nota">Toca las horas que se ofrecen cada día. Un día sin horas queda cerrado. "Cierra a las" evita que un servicio largo termine después del cierre.</p>
                 <div id="horarioDias"></div>
@@ -662,6 +673,40 @@
             dibujarServicios();
             cargarNegra();
             cargarSolicitudes();
+            cargarEncuestas();
+        }
+
+        // --- Calificaciones de clientes ---
+        function fechaCorta(f) { return String(f || '').split('-').reverse().join('-'); }
+        async function cargarEncuestas() {
+            const resumen = $('encResumen'), lista = $('encLista');
+            resumen.textContent = ''; lista.textContent = '';
+            let d;
+            try { d = await rpcAuth('admin_encuestas'); } catch (e) { resumen.appendChild(el('p', 'nota', 'No se pudieron cargar las calificaciones.')); return; }
+            $('resenaUrl').value = d.resena_url || '';
+            const ultimas = d.ultimas || [];
+            if (!ultimas.length) { resumen.appendChild(el('p', 'nota', `Correos enviados: ${d.enviadas || 0}. Todavía no hay respuestas.`)); return; }
+            resumen.appendChild(el('p', 'nota', `Correos enviados: ${d.enviadas || 0} · Respuestas: ${ultimas.length}${ultimas.length >= 50 ? '+' : ''}`));
+            (d.por_barbero || []).forEach(b => {
+                const fila = el('div', 'barbero-fila');
+                const info = el('div');
+                info.appendChild(el('strong', null, b.nombre));
+                info.appendChild(el('div', 'nota', `${b.respuestas} ${b.respuestas === 1 ? 'respuesta' : 'respuestas'}`));
+                fila.appendChild(info);
+                fila.appendChild(el('span', null, `Atención ${b.atencion} · Corte ${b.corte}`));
+                resumen.appendChild(fila);
+            });
+            lista.appendChild(el('p', 'nota', 'Últimas respuestas'));
+            ultimas.slice(0, 20).forEach(u => {
+                const fila = el('div', 'barbero-fila');
+                const info = el('div');
+                info.appendChild(el('strong', null, `${u.cliente_nombre} · ${u.barbero}`));
+                info.appendChild(el('div', 'nota', `${fechaCorta(u.fecha)} · ${u.servicio}`));
+                if (u.comentario) info.appendChild(el('div', null, `“${u.comentario}”`));
+                fila.appendChild(info);
+                fila.appendChild(el('span', null, `Atención ${u.atencion} · Corte ${u.corte}`));
+                lista.appendChild(fila);
+            });
         }
 
         // --- Catálogo de servicios (nombre, precio, duración, foto) ---
@@ -1508,6 +1553,16 @@
                 aviso('reglasMsg', 'Reglas guardadas.', true);
             } catch (e) { aviso('reglasMsg', 'No se pudieron guardar. Intenta de nuevo.', false); }
             finally { $('guardarReglas').disabled = false; }
+        });
+        $('guardarResena').addEventListener('click', async () => {
+            const url = $('resenaUrl').value.trim();
+            if (url && !/^https:\/\/[^\s<>"]+$/.test(url)) { aviso('resenaMsg', 'El enlace tiene que empezar con https://', false); return; }
+            $('guardarResena').disabled = true;
+            try {
+                await rpcAuth('admin_guardar_resena', { p_url: url });
+                aviso('resenaMsg', url ? 'Enlace guardado. Los próximos correos llevan el botón de reseña.' : 'Enlace quitado. Los correos ya no llevan el botón de reseña.', true);
+            } catch (e) { aviso('resenaMsg', 'No se pudo guardar. Revisa el enlace e intenta de nuevo.', false); }
+            finally { $('guardarResena').disabled = false; }
         });
         $('guardarHorario').addEventListener('click', async () => {
             $('guardarHorario').disabled = true;
