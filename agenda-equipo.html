@@ -132,7 +132,34 @@
         .ficha textarea:focus { outline: none; border-color: var(--white); }
         .ficha .nota { color: var(--muted); font-size: .82rem; margin-bottom: 14px; }
         .ficha .meta { color: var(--muted); font-size: .78rem; margin-top: 10px; }
-        @media (max-width: 560px) { .ficha-btn { grid-column: 2; } }
+        main { max-width: 1200px; }
+        button.nav { padding: 12px 16px; font-size: 1.1rem; line-height: 1; }
+        .leyenda { display: flex; gap: 16px; flex-wrap: wrap; margin: 4px 0 14px; color: var(--muted); font-size: .82rem; }
+        .leyenda span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+        .cal-wrap { overflow-x: auto; border: 1px solid var(--line); -webkit-overflow-scrolling: touch; }
+        .cal { display: grid; grid-template-columns: 54px repeat(7, minmax(118px, 1fr)); min-width: 880px; }
+        .cal > div { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+        .cal .h-dia { position: sticky; top: 0; background: var(--bg2); padding: 10px 8px; text-align: center; font-size: .78rem; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+        .cal .h-dia b { display: block; font-size: 1.15rem; color: var(--text); letter-spacing: 0; }
+        .cal .h-dia.hoy { color: var(--white); box-shadow: inset 0 -2px 0 var(--white); }
+        .cal .h-hora { position: sticky; left: 0; z-index: 1; background: var(--bg); color: var(--muted); font-size: .75rem; padding: 6px 6px 0 0; text-align: right; }
+        .cal .esquina { position: sticky; left: 0; z-index: 2; background: var(--bg2); }
+        .cal .celda { min-height: 64px; padding: 3px; display: flex; flex-direction: column; gap: 3px; }
+        .cal .celda.hoy { background: rgba(255,255,255,.025); }
+        .bloque { text-align: left; width: 100%; padding: 6px 8px; border: 0; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 18%, #111); color: var(--text); font: 500 .78rem/1.3 'Inter', sans-serif; letter-spacing: 0; text-transform: none; cursor: pointer; }
+        .bloque:hover, .bloque:focus-visible { background: color-mix(in srgb, var(--c) 30%, #111); outline: none; }
+        .bloque .b-hora { display: block; color: var(--muted); font-size: .7rem; }
+        .bloque .b-nombre { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bloque .b-serv { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px; overflow-y: auto; z-index: 10; }
+        .modal-box { position: relative; background: var(--bg); border: 1px solid var(--line2); width: 100%; max-width: 520px; padding: 26px; }
+        .modal-box h2 { font-family: 'Syne', sans-serif; font-size: 1.4rem; margin: 4px 0 6px; }
+        .modal-cuando { color: var(--muted); font-size: .85rem; text-transform: capitalize; }
+        .modal-servicio { margin-bottom: 16px; }
+        .modal .cerrar { position: absolute; top: 12px; right: 12px; padding: 6px 12px; font-size: 1.2rem; line-height: 1; }
+        #modalContacto { margin-bottom: 18px; }
+        #modalContacto a { border: 1px solid var(--line2); padding: 10px 14px; font-size: .8rem; text-decoration: none; }
+        #modalFicha .ficha { margin-top: 0; }
     </style>
 </head>
 <body>
@@ -177,14 +204,20 @@
         <section id="agendaView" hidden>
             <div class="toolbar">
                 <div>
-                    <h1>Tus reservas</h1>
-                    <p class="lead" id="agendaLead">Desde hoy en adelante.</p>
+                    <h1>Agenda</h1>
+                    <p class="lead" id="semanaLabel"></p>
                 </div>
                 <div class="row">
+                    <button type="button" class="ghost nav" id="prevBtn" aria-label="Semana anterior">&lsaquo;</button>
+                    <button type="button" class="ghost" id="todayBtn">Hoy</button>
+                    <button type="button" class="ghost nav" id="nextBtn" aria-label="Semana siguiente">&rsaquo;</button>
                     <button type="button" class="ghost" id="reloadBtn">Actualizar</button>
                     <button type="button" class="ghost" id="logoutBtn">Salir</button>
                 </div>
             </div>
+            <div class="leyenda" id="leyenda"></div>
+            <div class="cal-wrap" id="calWrap"><div class="cal" id="cal"></div></div>
+            <p class="msg error" id="agendaMsg" role="status" aria-live="polite"></p>
             <details class="guia">
                 <summary>Guía de conversación</summary>
                 <div class="cuerpo">
@@ -198,9 +231,18 @@
                     </ul>
                 </div>
             </details>
-            <div id="agendaList"></div>
-            <p class="msg error" id="agendaMsg" role="status" aria-live="polite"></p>
         </section>
+
+        <div class="modal" id="modal" hidden>
+            <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+                <button type="button" class="ghost cerrar" id="modalCerrar" aria-label="Cerrar">&times;</button>
+                <p class="modal-cuando" id="modalCuando"></p>
+                <h2 id="modalTitulo"></h2>
+                <p class="modal-servicio" id="modalServicio"></p>
+                <div class="row" id="modalContacto"></div>
+                <div id="modalFicha"></div>
+            </div>
+        </div>
     </main>
 
     <script>
@@ -297,6 +339,25 @@
             return out;
         }
 
+        const COLORES = { 1: '#e8e8ea', 2: '#5fb3ff', 3: '#ffa94d' };
+        const HORAS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+        let semana = lunesDe(new Date());
+        let fichas = {};
+
+        function iso(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        function lunesDe(d) {
+            const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+            return x;
+        }
+        function masDias(d, n) {
+            const x = new Date(d);
+            x.setDate(x.getDate() + n);
+            return x;
+        }
+
         function campoFicha(panel, etiqueta, valor, ejemplo) {
             panel.appendChild(el('label', null, etiqueta));
             const t = document.createElement('textarea');
@@ -307,14 +368,15 @@
             return t;
         }
 
-        function armarFicha(item, reserva, ficha) {
+        function panelFicha(reserva) {
             const clave = telClave(reserva.cliente_telefono);
-            if (!/^[0-9]{6,15}$/.test(clave)) return;
-            const tiene = ficha && (ficha.gustos || ficha.ultimo_corte || ficha.conversaciones);
-            const btn = el('button', 'ghost ficha-btn', tiene ? 'Ver ficha' : 'Crear ficha');
-            btn.type = 'button';
+            const ficha = fichas[clave];
             const panel = el('div', 'ficha');
-            panel.hidden = true;
+            if (!/^[0-9]{6,15}$/.test(clave)) {
+                panel.appendChild(el('p', 'nota', 'Este cliente no dejó un teléfono válido, así que no se puede guardar ficha.'));
+                return panel;
+            }
+            panel.appendChild(el('label', null, 'Ficha del cliente'));
             panel.appendChild(el('p', 'nota', 'Solo lo ve el equipo. Anota lo justo, nada que al cliente le incomodaría leer.'));
             const gustos = campoFicha(panel, 'Qué le gusta', ficha && ficha.gustos, 'Ej: degradado bajo, conversa poco temprano, café sin azúcar');
             const corte = campoFicha(panel, 'Último corte', ficha && ficha.ultimo_corte, 'Ej: fade medio, tijera arriba, barba perfilada');
@@ -328,13 +390,16 @@
                 ? `Última edición: ${new Date(ficha.actualizado_en).toLocaleDateString('es-CL')}${ficha.actualizado_por ? ' · ' + ficha.actualizado_por : ''}`
                 : '');
             panel.appendChild(estado);
-            btn.addEventListener('click', () => {
-                panel.hidden = !panel.hidden;
-                btn.textContent = panel.hidden ? (tiene ? 'Ver ficha' : 'Crear ficha') : 'Cerrar ficha';
-            });
             guardar.addEventListener('click', async () => {
                 guardar.disabled = true;
                 estado.className = 'meta';
+                const datos = {
+                    telefono: clave,
+                    nombre: String(reserva.cliente_nombre || '').slice(0, 120),
+                    gustos: gustos.value.trim(),
+                    ultimo_corte: corte.value.trim(),
+                    conversaciones: charla.value.trim()
+                };
                 try {
                     const token = await tokenVigente();
                     const res = await fetch(`${SUPABASE_URL}/rest/v1/fichas_clientes?on_conflict=telefono`, {
@@ -343,15 +408,10 @@
                             'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}`,
                             'Prefer': 'resolution=merge-duplicates,return=minimal'
                         },
-                        body: JSON.stringify({
-                            telefono: clave,
-                            nombre: String(reserva.cliente_nombre || '').slice(0, 120),
-                            gustos: gustos.value.trim(),
-                            ultimo_corte: corte.value.trim(),
-                            conversaciones: charla.value.trim()
-                        })
+                        body: JSON.stringify(datos)
                     });
                     if (!res.ok) throw new Error('ficha');
+                    fichas[clave] = Object.assign({}, fichas[clave], datos, { actualizado_en: new Date().toISOString(), actualizado_por: session.email });
                     estado.textContent = 'Ficha guardada.';
                 } catch (e) {
                     estado.className = 'meta msg error';
@@ -360,48 +420,109 @@
                     guardar.disabled = false;
                 }
             });
-            item.appendChild(btn);
-            item.appendChild(panel);
+            return panel;
+        }
+
+        function abrirReserva(r) {
+            $('modalCuando').textContent = `${fechaLarga(r.fecha)} · ${r.hora}`;
+            $('modalTitulo').textContent = r.cliente_nombre;
+            $('modalServicio').textContent = `${r.servicio} · con ${BARBEROS[r.barbero_id] || ''}`;
+            const contacto = $('modalContacto');
+            contacto.textContent = '';
+            const digitos = String(r.cliente_telefono || '').replace(/[^+\d]/g, '');
+            if (digitos) {
+                const tel = el('a', null, 'Llamar ' + r.cliente_telefono);
+                tel.href = 'tel:' + digitos;
+                contacto.appendChild(tel);
+                const wa = el('a', null, 'WhatsApp');
+                const waNum = digitos.replace(/^\+/, '');
+                wa.href = 'https://wa.me/' + (waNum.length === 9 ? '56' + waNum : waNum);
+                wa.target = '_blank';
+                wa.rel = 'noopener';
+                contacto.appendChild(wa);
+            }
+            if (r.cliente_email) {
+                const mail = el('a', null, r.cliente_email);
+                mail.href = 'mailto:' + r.cliente_email;
+                contacto.appendChild(mail);
+            }
+            const fichaBox = $('modalFicha');
+            fichaBox.textContent = '';
+            fichaBox.appendChild(panelFicha(r));
+            $('modal').hidden = false;
+            $('modalCerrar').focus();
+        }
+        function cerrarModal() { $('modal').hidden = true; }
+
+        function dibujarCalendario(filas) {
+            const cal = $('cal');
+            cal.textContent = '';
+            const hoy = iso(new Date());
+            const dias = [...Array(7)].map((_, i) => masDias(semana, i));
+            cal.appendChild(el('div', 'esquina'));
+            dias.forEach(d => {
+                const h = el('div', 'h-dia' + (iso(d) === hoy ? ' hoy' : ''), DIAS[d.getDay()].slice(0, 3));
+                h.appendChild(el('b', null, String(d.getDate())));
+                h.dataset.dia = iso(d);
+                cal.appendChild(h);
+            });
+            const porCelda = {};
+            filas.forEach(f => {
+                let h = parseInt(f.hora, 10);
+                if (h < HORAS[0]) h = HORAS[0];
+                if (h > HORAS[HORAS.length - 1]) h = HORAS[HORAS.length - 1];
+                (porCelda[f.fecha + '|' + h] = porCelda[f.fecha + '|' + h] || []).push(f);
+            });
+            HORAS.forEach(h => {
+                cal.appendChild(el('div', 'h-hora', `${h}:00`));
+                dias.forEach(d => {
+                    const celda = el('div', 'celda' + (iso(d) === hoy ? ' hoy' : ''));
+                    (porCelda[iso(d) + '|' + h] || []).forEach(r => {
+                        const b = el('button', 'bloque');
+                        b.type = 'button';
+                        b.style.setProperty('--c', COLORES[r.barbero_id] || '#888');
+                        b.appendChild(el('span', 'b-hora', `${r.hora.replace(' hrs', '')} · ${(BARBEROS[r.barbero_id] || '').split(' ')[0]}`));
+                        b.appendChild(el('span', 'b-nombre', r.cliente_nombre));
+                        b.appendChild(el('span', 'b-serv', r.servicio));
+                        b.addEventListener('click', () => abrirReserva(r));
+                        celda.appendChild(b);
+                    });
+                    cal.appendChild(celda);
+                });
+            });
+            const ley = $('leyenda');
+            ley.textContent = '';
+            const barberos = [...new Set(filas.map(f => f.barbero_id))].sort();
+            if (barberos.length > 1) {
+                barberos.forEach(id => {
+                    const s = el('span', null, BARBEROS[id] || '');
+                    s.style.setProperty('--c', COLORES[id] || '#888');
+                    ley.appendChild(s);
+                });
+            }
+            const colHoy = cal.querySelector('.h-dia.hoy');
+            const wrap = $('calWrap');
+            if (colHoy && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = Math.max(0, colHoy.offsetLeft - 60);
         }
 
         async function cargarAgenda() {
             $('agendaMsg').textContent = '';
-            const lista = $('agendaList');
-            lista.textContent = 'Cargando...';
+            const fin = masDias(semana, 6);
+            const mismoMes = semana.getMonth() === fin.getMonth();
+            $('semanaLabel').textContent = mismoMes
+                ? `${semana.getDate()} al ${fin.getDate()} de ${MESES[fin.getMonth()]} de ${fin.getFullYear()}`
+                : `${semana.getDate()} de ${MESES[semana.getMonth()]} al ${fin.getDate()} de ${MESES[fin.getMonth()]} de ${fin.getFullYear()}`;
             try {
                 const token = await tokenVigente();
-                const url = `${SUPABASE_URL}/rest/v1/reservas_web?select=id,fecha,hora,servicio,barbero_id,cliente_nombre,cliente_telefono,cliente_email&fecha=gte.${hoyISO()}&order=fecha.asc,hora.asc`;
+                const url = `${SUPABASE_URL}/rest/v1/reservas_web?select=id,fecha,hora,servicio,barbero_id,cliente_nombre,cliente_telefono,cliente_email&fecha=gte.${iso(semana)}&fecha=lte.${iso(fin)}&order=fecha.asc,hora.asc`;
                 const res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}` } });
                 if (!res.ok) throw new Error('No se pudo leer la agenda');
                 const filas = await res.json();
-                lista.textContent = '';
-                if (!filas.length) {
-                    lista.appendChild(el('p', 'empty', 'No tienes reservas desde hoy en adelante.'));
-                    return;
-                }
-                const fichas = await leerFichas(token, filas.map(f => f.cliente_telefono));
-                const variosBarberos = new Set(filas.map(f => f.barbero_id)).size > 1;
-                let diaActual = '';
-                filas.forEach(f => {
-                    if (f.fecha !== diaActual) {
-                        diaActual = f.fecha;
-                        lista.appendChild(el('h2', 'day', fechaLarga(f.fecha)));
-                    }
-                    const item = el('div', 'item');
-                    item.appendChild(el('div', 'hora', f.hora.replace(' hrs', '')));
-                    const info = el('div');
-                    info.appendChild(el('div', 'servicio', f.servicio));
-                    info.appendChild(el('div', 'cliente', `${f.cliente_nombre} · ${f.cliente_email || ''}`));
-                    if (variosBarberos) info.appendChild(el('div', 'barbero', `Con ${BARBEROS[f.barbero_id] || ''}`));
-                    item.appendChild(info);
-                    const tel = el('a', 'tel', f.cliente_telefono);
-                    tel.href = 'tel:' + String(f.cliente_telefono).replace(/[^+\d]/g, '');
-                    item.appendChild(tel);
-                    armarFicha(item, f, fichas[telClave(f.cliente_telefono)]);
-                    lista.appendChild(item);
-                });
+                fichas = await leerFichas(token, filas.map(f => f.cliente_telefono));
+                dibujarCalendario(filas);
+                if (!filas.length) $('agendaMsg').textContent = '';
             } catch (e) {
-                lista.textContent = '';
+                dibujarCalendario([]);
                 $('agendaMsg').textContent = 'No se pudo cargar la agenda. Intenta de nuevo.';
             }
         }
@@ -505,6 +626,12 @@
         });
 
         $('reloadBtn').addEventListener('click', cargarAgenda);
+        $('prevBtn').addEventListener('click', () => { semana = masDias(semana, -7); cargarAgenda(); });
+        $('nextBtn').addEventListener('click', () => { semana = masDias(semana, 7); cargarAgenda(); });
+        $('todayBtn').addEventListener('click', () => { semana = lunesDe(new Date()); cargarAgenda(); });
+        $('modalCerrar').addEventListener('click', cerrarModal);
+        $('modal').addEventListener('click', (ev) => { if (ev.target === $('modal')) cerrarModal(); });
+        document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('modal').hidden) cerrarModal(); });
         $('logoutBtn').addEventListener('click', salir);
 
         // Enlaces que llegan por correo (confirmar cuenta o restablecer clave)
