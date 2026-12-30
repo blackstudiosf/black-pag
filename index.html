@@ -333,6 +333,19 @@
 
         /* Fondo de la portada: fotos que se van cambiando con fundido y zoom lento */
         .hero-fotos { position: absolute; inset: 0; z-index: 0; }
+        /* Reseñas de Google */
+        #resenas [hidden] { display: none !important; }
+        .resenas-resumen { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 34px; color: var(--text-muted); }
+        .resenas-resumen .nota { font-size: 2rem; font-weight: 700; color: #fff; font-family: 'Syne', sans-serif; }
+        .resenas-estrellas { color: #d4d7dc; letter-spacing: 2px; }
+        .resenas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-bottom: 34px; }
+        .resena-card { background: var(--bg-secondary); border: 1px solid #222; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+        .resena-cab { display: flex; align-items: center; gap: 12px; }
+        .resena-cab img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
+        .resena-cab strong { display: block; color: #fff; font-size: 0.95rem; }
+        .resena-cab span { color: var(--text-muted); font-size: 0.8rem; }
+        .resena-texto { color: #cfcfd2; font-size: 0.92rem; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+        .resenas-botones { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
         /* Menos espacio entre la portada y Servicios */
         #servicios.section-padding { padding-top: 56px; }
         @media (max-width: 768px) { #servicios.section-padding { padding-top: 36px; } }
@@ -2289,6 +2302,21 @@
         </div>
     </section>
 
+    <section class="section-padding" id="resenas">
+        <div class="container">
+            <div class="text-center">
+                <span class="tag">Reseñas de Google</span>
+                <h2 class="section-title">Lo que dicen nuestros clientes</h2>
+                <div class="resenas-resumen" id="resenasResumen" hidden></div>
+            </div>
+            <div class="resenas-grid" id="resenasGrid"></div>
+            <div class="resenas-botones">
+                <a class="btn btn-primary" id="resenaDejar" href="https://search.google.com/local/writereview?placeid=ChIJdc3iHwCRZJYRDJfHk391vXg" target="_blank" rel="noopener">DÉJANOS TU RESEÑA</a>
+                <a class="btn btn-outline" id="resenaVerTodas" href="https://www.google.com/maps/place/?q=place_id:ChIJdc3iHwCRZJYRDJfHk391vXg" target="_blank" rel="noopener">VER TODAS EN GOOGLE</a>
+            </div>
+        </div>
+    </section>
+
    
 <div id="contacto-container"></div>
     <footer>
@@ -3396,6 +3424,49 @@ fetch("secciones/servicios.html")
         if (!c) return;
         new MutationObserver(function () { preparar(c); }).observe(c, { childList: true });
     });
+})();
+</script>
+<script>
+(function () {
+    const URL_SB = 'https://vsabpmxrmrfybadkwflm.supabase.co';
+    const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZzYWJwbXhybXJmeWJhZGt3ZmxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzMDczNzAsImV4cCI6MjEwMzg4MzM3MH0.-391X8ZOkEqKOFnGE03G-fck8LmBUZ0ME5ZCRWcfAME';
+    const seguro = (u) => /^https:\/\/[^\s<>"]+$/.test(String(u || '')) ? String(u) : '';
+    const estrellas = (n) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+    fetch(URL_SB + '/rest/v1/rpc/resenas_publicas', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': KEY, 'Authorization': 'Bearer ' + KEY }, body: '{}' })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+            if (!d) return;
+            if (seguro(d.resena_url)) document.getElementById('resenaDejar').href = d.resena_url;
+            const datos = d.datos;
+            if (!datos) return;
+            if (seguro(datos.maps_url)) document.getElementById('resenaVerTodas').href = datos.maps_url;
+            if (datos.nota > 0 && datos.total > 0) {
+                const res = document.getElementById('resenasResumen');
+                res.textContent = '';
+                const nota = document.createElement('span'); nota.className = 'nota'; nota.textContent = String(datos.nota.toFixed(1)).replace('.', ',');
+                const est = document.createElement('span'); est.className = 'resenas-estrellas'; est.textContent = estrellas(datos.nota);
+                const tot = document.createElement('span'); tot.textContent = datos.total + (datos.total === 1 ? ' reseña en Google' : ' reseñas en Google');
+                res.append(nota, est, tot);
+                res.hidden = false;
+            }
+            const grid = document.getElementById('resenasGrid');
+            (datos.resenas || []).filter(r => r.estrellas >= 4 && r.texto).slice(0, 6).forEach(r => {
+                const card = document.createElement('article'); card.className = 'resena-card';
+                const cab = document.createElement('div'); cab.className = 'resena-cab';
+                if (seguro(r.foto)) { const img = document.createElement('img'); img.src = r.foto; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; cab.appendChild(img); }
+                const quien = document.createElement('div');
+                const nom = document.createElement(seguro(r.autor_url) ? 'a' : 'strong');
+                nom.textContent = r.autor || 'Cliente de Google';
+                if (nom.tagName === 'A') { nom.href = r.autor_url; nom.target = '_blank'; nom.rel = 'noopener'; nom.style.color = '#fff'; nom.style.fontWeight = '600'; nom.style.display = 'block'; }
+                const cuando = document.createElement('span'); cuando.textContent = r.cuando || '';
+                quien.append(nom, cuando); cab.appendChild(quien);
+                const est = document.createElement('div'); est.className = 'resenas-estrellas'; est.textContent = estrellas(r.estrellas);
+                const txt = document.createElement('p'); txt.className = 'resena-texto'; txt.textContent = r.texto;
+                card.append(cab, est, txt);
+                grid.appendChild(card);
+            });
+        })
+        .catch(() => {});
 })();
 </script>
 </body>
