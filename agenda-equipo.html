@@ -120,6 +120,19 @@
         }
         .linkbtn { background: none; border: 0; padding: 0; margin-top: 14px; color: inherit; opacity: .75; text-decoration: underline; cursor: pointer; font: inherit; font-size: .9em; letter-spacing: normal; text-transform: none; }
         .linkbtn:hover { opacity: 1; }
+        .guia { margin: 6px 0 10px; border: 1px solid var(--line); background: var(--bg2); }
+        .guia summary { cursor: pointer; padding: 14px 18px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: .8rem; }
+        .guia .cuerpo { padding: 0 18px 16px; color: var(--text); }
+        .guia p { color: var(--muted); margin-bottom: 10px; }
+        .guia ul { padding-left: 18px; }
+        .guia li { margin-bottom: 6px; }
+        .ficha-btn { grid-column: 2 / -1; justify-self: start; padding: 8px 12px; font-size: .72rem; }
+        .ficha { grid-column: 1 / -1; background: var(--bg2); border: 1px solid var(--line); padding: 18px; margin-top: 6px; }
+        .ficha textarea { width: 100%; min-height: 64px; background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 12px; font: 15px/1.45 'Inter', sans-serif; margin-bottom: 14px; resize: vertical; }
+        .ficha textarea:focus { outline: none; border-color: var(--white); }
+        .ficha .nota { color: var(--muted); font-size: .82rem; margin-bottom: 14px; }
+        .ficha .meta { color: var(--muted); font-size: .78rem; margin-top: 10px; }
+        @media (max-width: 560px) { .ficha-btn { grid-column: 2; } }
     </style>
 </head>
 <body>
@@ -172,6 +185,19 @@
                     <button type="button" class="ghost" id="logoutBtn">Salir</button>
                 </div>
             </div>
+            <details class="guia">
+                <summary>Guía de conversación</summary>
+                <div class="cuerpo">
+                    <p>La idea es que el cliente se sienta en confianza, como en casa. Nada de interrogatorio: una o dos preguntas suaves, y él decide cuánto contar.</p>
+                    <ul>
+                        <li>Para partir, algo simple: "¿Cómo ha estado la semana?" o "¿Algún plan para el fin de semana?"</li>
+                        <li>Si ya vino antes, retoma algo de su ficha: "¿Cómo te fue en el viaje?"</li>
+                        <li>Escucha más de lo que preguntas. Si responde corto, déjalo disfrutar el momento tranquilo.</li>
+                        <li>No preguntes por salud, plata, política ni religión, a menos que él lo saque.</li>
+                        <li>Al terminar, anota en su ficha lo que le gustó y de qué conversaron, para la próxima vez.</li>
+                    </ul>
+                </div>
+            </details>
             <div id="agendaList"></div>
             <p class="msg error" id="agendaMsg" role="status" aria-live="polite"></p>
         </section>
@@ -255,6 +281,89 @@
             $('who').textContent = '';
         }
 
+        function telClave(t) {
+            const d = String(t || '').replace(/\D/g, '');
+            return d.length > 9 ? d.slice(-9) : d;
+        }
+
+        async function leerFichas(token, telefonos) {
+            const claves = [...new Set(telefonos.map(telClave).filter(c => /^[0-9]{6,15}$/.test(c)))];
+            if (!claves.length) return {};
+            const url = `${SUPABASE_URL}/rest/v1/fichas_clientes?select=*&telefono=in.(${claves.join(',')})`;
+            const res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}` } });
+            if (!res.ok) return {};
+            const out = {};
+            (await res.json()).forEach(f => { out[f.telefono] = f; });
+            return out;
+        }
+
+        function campoFicha(panel, etiqueta, valor, ejemplo) {
+            panel.appendChild(el('label', null, etiqueta));
+            const t = document.createElement('textarea');
+            t.value = valor || '';
+            t.placeholder = ejemplo;
+            t.maxLength = 2000;
+            panel.appendChild(t);
+            return t;
+        }
+
+        function armarFicha(item, reserva, ficha) {
+            const clave = telClave(reserva.cliente_telefono);
+            if (!/^[0-9]{6,15}$/.test(clave)) return;
+            const tiene = ficha && (ficha.gustos || ficha.ultimo_corte || ficha.conversaciones);
+            const btn = el('button', 'ghost ficha-btn', tiene ? 'Ver ficha' : 'Crear ficha');
+            btn.type = 'button';
+            const panel = el('div', 'ficha');
+            panel.hidden = true;
+            panel.appendChild(el('p', 'nota', 'Solo lo ve el equipo. Anota lo justo, nada que al cliente le incomodaría leer.'));
+            const gustos = campoFicha(panel, 'Qué le gusta', ficha && ficha.gustos, 'Ej: degradado bajo, conversa poco temprano, café sin azúcar');
+            const corte = campoFicha(panel, 'Último corte', ficha && ficha.ultimo_corte, 'Ej: fade medio, tijera arriba, barba perfilada');
+            const charla = campoFicha(panel, 'De qué conversaron', ficha && ficha.conversaciones, 'Ej: se va de viaje al sur en febrero');
+            const fila = el('div', 'row');
+            const guardar = el('button', null, 'Guardar ficha');
+            guardar.type = 'button';
+            fila.appendChild(guardar);
+            panel.appendChild(fila);
+            const estado = el('p', 'meta', ficha && ficha.actualizado_en
+                ? `Última edición: ${new Date(ficha.actualizado_en).toLocaleDateString('es-CL')}${ficha.actualizado_por ? ' · ' + ficha.actualizado_por : ''}`
+                : '');
+            panel.appendChild(estado);
+            btn.addEventListener('click', () => {
+                panel.hidden = !panel.hidden;
+                btn.textContent = panel.hidden ? (tiene ? 'Ver ficha' : 'Crear ficha') : 'Cerrar ficha';
+            });
+            guardar.addEventListener('click', async () => {
+                guardar.disabled = true;
+                estado.className = 'meta';
+                try {
+                    const token = await tokenVigente();
+                    const res = await fetch(`${SUPABASE_URL}/rest/v1/fichas_clientes?on_conflict=telefono`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}`,
+                            'Prefer': 'resolution=merge-duplicates,return=minimal'
+                        },
+                        body: JSON.stringify({
+                            telefono: clave,
+                            nombre: String(reserva.cliente_nombre || '').slice(0, 120),
+                            gustos: gustos.value.trim(),
+                            ultimo_corte: corte.value.trim(),
+                            conversaciones: charla.value.trim()
+                        })
+                    });
+                    if (!res.ok) throw new Error('ficha');
+                    estado.textContent = 'Ficha guardada.';
+                } catch (e) {
+                    estado.className = 'meta msg error';
+                    estado.textContent = 'No se pudo guardar la ficha. Intenta de nuevo.';
+                } finally {
+                    guardar.disabled = false;
+                }
+            });
+            item.appendChild(btn);
+            item.appendChild(panel);
+        }
+
         async function cargarAgenda() {
             $('agendaMsg').textContent = '';
             const lista = $('agendaList');
@@ -270,6 +379,7 @@
                     lista.appendChild(el('p', 'empty', 'No tienes reservas desde hoy en adelante.'));
                     return;
                 }
+                const fichas = await leerFichas(token, filas.map(f => f.cliente_telefono));
                 const variosBarberos = new Set(filas.map(f => f.barbero_id)).size > 1;
                 let diaActual = '';
                 filas.forEach(f => {
@@ -287,6 +397,7 @@
                     const tel = el('a', 'tel', f.cliente_telefono);
                     tel.href = 'tel:' + String(f.cliente_telefono).replace(/[^+\d]/g, '');
                     item.appendChild(tel);
+                    armarFicha(item, f, fichas[telClave(f.cliente_telefono)]);
                     lista.appendChild(item);
                 });
             } catch (e) {
