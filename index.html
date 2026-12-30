@@ -179,6 +179,7 @@
 
         .logo {
             justify-self: start;
+            touch-action: manipulation;
             font-family: var(--font-heading);
             font-size: 1.6rem;
             font-weight: 800;
@@ -2322,6 +2323,18 @@
     </div>
 
     <script>
+        // --- Acceso del equipo: dos toques seguidos en el logo abren la agenda del equipo ---
+        (function () {
+            const logo = document.querySelector('header .logo');
+            if (!logo) return;
+            let ultimo = 0;
+            logo.addEventListener('click', () => {
+                const ahora = Date.now();
+                if (ahora - ultimo < 450) { window.location.href = 'agenda-equipo.html'; return; }
+                ultimo = ahora;
+            });
+        })();
+
         // --- Navegación Móvil ---
         const menuToggle = document.getElementById('menuToggle');
         const navLinks = document.getElementById('navLinks');

@@ -164,6 +164,7 @@
         .admin-sec { background: var(--bg2); border: 1px solid var(--line); padding: 22px; margin-bottom: 22px; }
         .admin-sec h2 { font-family: 'Syne', sans-serif; font-size: 1.05rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
         .admin-sec .nota { color: var(--muted); font-size: .85rem; margin-bottom: 16px; }
+        .admin-sec .barbero-fila .nota { margin: 0; }
         .admin-sec select, .admin-sec input[type="date"], .admin-sec input[type="email"], .admin-sec input[type="text"] { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 11px; font: 15px 'Inter', sans-serif; margin-bottom: 14px; }
         .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
         .dia-fila { border-top: 1px solid var(--line); padding: 14px 0; }
@@ -174,7 +175,7 @@
         .chip[aria-pressed="true"] { background: var(--white); color: var(--bg); border-color: var(--white); }
         .dia-fila select { max-width: 220px; margin: 0; }
         .bloq-item, .barbero-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 12px 0; flex-wrap: wrap; }
-        .barbero-fila .campos { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(220px, 2fr) auto auto auto; gap: 10px; align-items: center; width: 100%; }
+        .barbero-fila .campos { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(220px, 2fr) auto auto; gap: 10px; align-items: center; width: 100%; }
         .barbero-fila input[type="email"] { margin: 0; }
         .check { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--text); text-transform: none; letter-spacing: 0; margin: 0; }
         .check input { width: 16px; height: 16px; margin: 0; accent-color: #fff; }
@@ -409,10 +410,16 @@
             </div>
 
             <div class="admin-sec">
-                <h2>Equipo y permisos</h2>
-                <p class="nota">El correo es con el que cada uno entra a esta agenda y donde le llegan sus reservas. Un barbero inactivo no aparece en la página de reservas. Un administrador ve todas las reservas y puede entrar aquí.</p>
+                <h2>Equipo</h2>
+                <p class="nota">El correo es con el que cada uno entra a esta agenda y donde le llegan sus reservas. Un barbero inactivo no aparece en la página de reservas.</p>
                 <div id="equipoLista"></div>
                 <p class="msg" id="equipoMsg" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="admin-sec">
+                <h2>Administradores</h2>
+                <p class="nota">Solo estos correos entran a Administración y ven las reservas y la caja de todo el equipo. La lista es fija y no se cambia desde aquí.</p>
+                <div id="adminsLista"></div>
             </div>
         </section>
 
@@ -698,20 +705,31 @@
                 };
                 const yo = b.id === admin.yo;
                 const activo = mkCheck('Activo', b.activo, yo);
-                const esAdmin = mkCheck('Administrador', b.es_admin, yo);
                 const guardar = el('button', 'ghost', 'Guardar');
                 guardar.type = 'button';
                 guardar.addEventListener('click', async () => {
                     guardar.disabled = true;
                     try {
-                        await rpcAuth('admin_guardar_barbero', { p_id: b.id, p_email: correo.value.trim(), p_activo: activo.checked, p_es_admin: esAdmin.checked });
+                        await rpcAuth('admin_guardar_barbero', { p_id: b.id, p_email: correo.value.trim(), p_activo: activo.checked, p_es_admin: false });
                         aviso('equipoMsg', `Guardado: ${b.nombre}.`, true);
                     } catch (e) {
-                        aviso('equipoMsg', e.code === 'CORREO_INVALIDO' ? 'Revisa el correo, parece que tiene un error.' : e.code === 'NO_PUEDES_QUITARTE' ? 'No puedes quitarte a ti mismo como administrador.' : 'No se pudo guardar. Intenta de nuevo.', false);
+                        aviso('equipoMsg', e.code === 'CORREO_INVALIDO' ? 'Revisa el correo, parece que tiene un error.' : e.code === 'NO_PUEDES_QUITARTE' ? 'No puedes dejarte inactivo a ti mismo.' : 'No se pudo guardar. Intenta de nuevo.', false);
                     } finally { guardar.disabled = false; }
                 });
                 campos.appendChild(guardar);
                 fila.appendChild(campos);
+                lista.appendChild(fila);
+            });
+            dibujarAdmins();
+        }
+
+        function dibujarAdmins() {
+            const lista = $('adminsLista');
+            lista.textContent = '';
+            (admin.administradores || []).forEach(a => {
+                const fila = el('div', 'barbero-fila');
+                fila.appendChild(el('strong', null, a.email));
+                fila.appendChild(el('span', 'nota', a.tiene_cuenta ? 'Ya entra con su clave' : 'Aún no crea su clave'));
                 lista.appendChild(fila);
             });
         }
