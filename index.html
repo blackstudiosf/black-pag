@@ -338,18 +338,20 @@
         .resenas-resumen { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 34px; color: var(--text-muted); }
         .resenas-resumen .nota { font-size: 2rem; font-weight: 700; color: #fff; font-family: 'Syne', sans-serif; }
         .resenas-estrellas { color: #d4d7dc; letter-spacing: 2px; }
-        .resenas-grid { display: flex; flex-direction: column; gap: 18px; max-width: 760px; margin: 0 auto 34px; }
-        .resena-msg { display: flex; align-items: flex-end; gap: 10px; max-width: 88%; }
+        .resenas-grid { display: flex; flex-direction: column; gap: 10px; max-width: 600px; margin: 0 auto 28px; }
+        .resena-msg { display: flex; align-items: flex-end; gap: 8px; max-width: 86%; }
         .resena-msg.der { align-self: flex-end; flex-direction: row-reverse; }
-        .resena-avatar { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #2a2b2e; color: #d4d7dc; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.95rem; }
-        .resena-burbuja { background: #1c1d20; border: 1px solid #2c2d31; border-radius: 18px 18px 18px 4px; padding: 14px 18px; }
-        .resena-msg.der .resena-burbuja { background: #26272b; border-radius: 18px 18px 4px 18px; }
-        .resena-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
-        .resena-cab strong, .resena-cab a { color: #fff; font-size: 0.92rem; font-weight: 600; text-decoration: none; }
-        .resena-burbuja .resenas-estrellas { font-size: 0.85rem; }
-        .resena-texto { color: #dedfe2; font-size: 0.93rem; line-height: 1.55; margin: 6px 0 6px; white-space: pre-line; }
-        .resena-cuando { display: block; color: var(--text-muted); font-size: 0.75rem; text-align: right; }
-        @media (max-width: 560px) { .resena-msg { max-width: 100%; } }
+        .resena-avatar { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #2a2b2e; color: #d4d7dc; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.75rem; }
+        .resena-burbuja { background: #1c1d20; border: 1px solid #2c2d31; border-radius: 14px 14px 14px 4px; padding: 8px 12px; }
+        .resena-msg.der .resena-burbuja { background: #26272b; border-radius: 14px 14px 4px 14px; }
+        .resena-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+        .resena-cab strong, .resena-cab a { color: #fff; font-size: 0.8rem; font-weight: 600; text-decoration: none; }
+        .resena-burbuja .resenas-estrellas { font-size: 0.7rem; letter-spacing: 1px; }
+        .resena-texto { color: #dedfe2; font-size: 0.82rem; line-height: 1.45; margin: 3px 0 2px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+        .resena-cuando { display: block; color: var(--text-muted); font-size: 0.66rem; text-align: right; }
+        .resenas-resumen { margin: 4px 0 22px; }
+        .resenas-resumen .nota { font-size: 1.5rem; }
+        @media (max-width: 560px) { .resena-msg { max-width: 94%; } }
         .resenas-botones { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
         /* Menos espacio entre la portada y Servicios */
         #servicios.section-padding { padding-top: 56px; }
