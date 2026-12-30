@@ -164,6 +164,10 @@
         .admin-sec { background: var(--bg2); border: 1px solid var(--line); padding: 22px; margin-bottom: 22px; }
         .admin-sec h2 { font-family: 'Syne', sans-serif; font-size: 1.05rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
         .admin-sec .nota { color: var(--muted); font-size: .85rem; margin-bottom: 16px; }
+        .admin-sec .barbero-fila .nota { margin: 0; }
+        .servicios-fila { border-top: 1px solid var(--line); padding: 14px 0; display: grid; gap: 10px; }
+        .servicios-marcas { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+        .servicios-fila button { justify-self: start; }
         .admin-sec select, .admin-sec input[type="date"], .admin-sec input[type="email"], .admin-sec input[type="text"] { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 11px; font: 15px 'Inter', sans-serif; margin-bottom: 14px; }
         .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
         .dia-fila { border-top: 1px solid var(--line); padding: 14px 0; }
@@ -174,7 +178,7 @@
         .chip[aria-pressed="true"] { background: var(--white); color: var(--bg); border-color: var(--white); }
         .dia-fila select { max-width: 220px; margin: 0; }
         .bloq-item, .barbero-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 12px 0; flex-wrap: wrap; }
-        .barbero-fila .campos { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(220px, 2fr) auto auto auto; gap: 10px; align-items: center; width: 100%; }
+        .barbero-fila .campos { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(220px, 2fr) auto auto; gap: 10px; align-items: center; width: 100%; }
         .barbero-fila input[type="email"] { margin: 0; }
         .check { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--text); text-transform: none; letter-spacing: 0; margin: 0; }
         .check input { width: 16px; height: 16px; margin: 0; accent-color: #fff; }
@@ -253,6 +257,20 @@
                     <button type="submit" id="resetBtn">Guardar clave</button>
                 </div>
                 <p class="msg" id="resetMsg" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <section id="solicitudView" hidden>
+            <h1>Acceso al equipo</h1>
+            <p class="lead" id="solicitudLead">Tu cuenta todavía no está en el equipo. Pide acceso y un administrador lo revisa.</p>
+            <form class="card" id="solicitudForm">
+                <label for="solicitudNombre">Tu nombre</label>
+                <input type="text" id="solicitudNombre" autocomplete="name" maxlength="80" required>
+                <div class="row">
+                    <button type="submit" id="solicitudBtn">Pedir acceso</button>
+                    <button type="button" class="ghost" id="solicitudSalir">Salir</button>
+                </div>
+                <p class="msg" id="solicitudMsg" role="status" aria-live="polite"></p>
             </form>
         </section>
 
@@ -409,10 +427,30 @@
             </div>
 
             <div class="admin-sec">
-                <h2>Equipo y permisos</h2>
-                <p class="nota">El correo es con el que cada uno entra a esta agenda y donde le llegan sus reservas. Un barbero inactivo no aparece en la página de reservas. Un administrador ve todas las reservas y puede entrar aquí.</p>
+                <h2>Equipo</h2>
+                <p class="nota">El correo es con el que cada uno entra a esta agenda y donde le llegan sus reservas. Un barbero inactivo no aparece en la página de reservas.</p>
                 <div id="equipoLista"></div>
                 <p class="msg" id="equipoMsg" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="admin-sec">
+                <h2>Solicitudes de acceso</h2>
+                <p class="nota">Cuando alguien crea su clave y pide entrar, aparece aquí y les llega un correo a los administradores. No entra a la agenda hasta que alguien lo acepte. Al aceptarlo queda en el equipo como inactivo: ve su agenda, pero no sale en la página de reservas hasta que lo actives y le asignes servicios.</p>
+                <div id="solicitudesLista"></div>
+                <p class="msg" id="solicitudesMsg" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="admin-sec">
+                <h2>Servicios de cada uno</h2>
+                <p class="nota">En la página de reservas, cada persona solo aparece para los servicios que tenga marcados.</p>
+                <div id="serviciosLista"></div>
+                <p class="msg" id="serviciosMsg" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="admin-sec">
+                <h2>Administradores</h2>
+                <p class="nota">Solo estos correos entran a Administración y ven las reservas y la caja de todo el equipo. La lista es fija y no se cambia desde aquí.</p>
+                <div id="adminsLista"></div>
             </div>
         </section>
 
@@ -505,6 +543,7 @@
             $('adminView').hidden = true;
             $('cajaView').hidden = true;
             $('pedidosView').hidden = true;
+            $('solicitudView').hidden = true;
             $('adminBtn').hidden = true;
             $('resetView').hidden = true;
             $('loginView').hidden = false;
@@ -549,9 +588,12 @@
         function horaTxt(h) { return `${String(h).padStart(2, '0')}:00 hrs`; }
         function aviso(id, texto, ok) { const m = $(id); m.className = 'msg ' + (ok ? 'ok-msg' : 'error'); m.textContent = texto; }
 
+        let perfilOk = false;
         async function prepararPerfil() {
+            perfilOk = false;
             try {
                 perfil = await rpcAuth('mi_perfil');
+                perfilOk = true;
                 $('adminBtn').hidden = !(perfil && perfil.es_admin);
                 contarPedidos();
                 const cfg = await rpcAuth('config_publica');
@@ -597,7 +639,75 @@
             HORAS_ADMIN.forEach(h => { const o = el('option', null, horaTxt(h)); o.value = horaTxt(h); hora.appendChild(o); });
             dibujarBloqueos();
             dibujarEquipo();
+            dibujarServicios();
             cargarNegra();
+            cargarSolicitudes();
+        }
+
+        function dibujarServicios() {
+            const lista = $('serviciosLista');
+            lista.textContent = '';
+            const todos = admin.servicios || [];
+            admin.barberos.forEach(b => {
+                const fila = el('div', 'servicios-fila');
+                fila.appendChild(el('strong', null, b.nombre + (b.activo ? '' : ' (inactivo)')));
+                const marcas = el('div', 'servicios-marcas');
+                const tiene = new Set(b.servicios || []);
+                const checks = todos.map(nombre => {
+                    const l = el('label', 'check'); const i = document.createElement('input'); i.type = 'checkbox'; i.checked = tiene.has(nombre); i.value = nombre;
+                    l.appendChild(i); l.appendChild(document.createTextNode(nombre)); marcas.appendChild(l); return i;
+                });
+                fila.appendChild(marcas);
+                const guardar = el('button', 'ghost', 'Guardar servicios');
+                guardar.type = 'button';
+                guardar.addEventListener('click', async () => {
+                    guardar.disabled = true;
+                    const elegidos = checks.filter(c => c.checked).map(c => c.value);
+                    try {
+                        await rpcAuth('admin_guardar_servicios', { p_barbero: b.id, p_servicios: elegidos });
+                        b.servicios = elegidos;
+                        aviso('serviciosMsg', elegidos.length ? `Guardado: ${b.nombre} hace ${elegidos.length} servicio${elegidos.length > 1 ? 's' : ''}.` : `Guardado: ${b.nombre} no aparece para ningún servicio.`, true);
+                    } catch (e) { aviso('serviciosMsg', 'No se pudo guardar. Intenta de nuevo.', false); }
+                    finally { guardar.disabled = false; }
+                });
+                fila.appendChild(guardar);
+                lista.appendChild(fila);
+            });
+        }
+
+        async function cargarSolicitudes() {
+            const lista = $('solicitudesLista');
+            lista.textContent = '';
+            let filas = [];
+            try { filas = await rpcAuth('admin_solicitudes') || []; } catch (e) { lista.appendChild(el('p', 'nota', 'No se pudieron cargar las solicitudes.')); return; }
+            if (!filas.length) { lista.appendChild(el('p', 'nota', 'No hay solicitudes.')); return; }
+            filas.forEach(s => {
+                const fila = el('div', 'barbero-fila');
+                const info = el('div');
+                info.appendChild(el('strong', null, s.nombre));
+                info.appendChild(el('div', 'nota', s.email));
+                fila.appendChild(info);
+                if (s.estado === 'pendiente') {
+                    const acciones = el('div', 'row');
+                    const ok = el('button', null, 'Aceptar'); ok.type = 'button';
+                    const no = el('button', 'ghost', 'Rechazar'); no.type = 'button';
+                    const resolver = async (aprobar) => {
+                        ok.disabled = no.disabled = true;
+                        try {
+                            await rpcAuth('admin_resolver_solicitud', { p_id: s.id, p_aprobar: aprobar });
+                            aviso('solicitudesMsg', aprobar ? `${s.nombre} ya puede entrar a su agenda. Actívalo y asígnale servicios para que salga en la página de reservas.` : `Solicitud de ${s.nombre} rechazada.`, true);
+                            cargarAdmin();
+                        } catch (e) { aviso('solicitudesMsg', e.code === 'YA_RESUELTA' ? 'Otro administrador ya la resolvió.' : 'No se pudo guardar. Intenta de nuevo.', false); cargarSolicitudes(); }
+                    };
+                    ok.addEventListener('click', () => resolver(true));
+                    no.addEventListener('click', () => resolver(false));
+                    acciones.appendChild(ok); acciones.appendChild(no);
+                    fila.appendChild(acciones);
+                } else {
+                    fila.appendChild(el('span', 'nota', (s.estado === 'aprobada' ? 'Aceptada' : 'Rechazada') + (s.resuelto_por ? ` por ${s.resuelto_por}` : '')));
+                }
+                lista.appendChild(fila);
+            });
         }
 
         function dibujarHorario() {
@@ -698,20 +808,31 @@
                 };
                 const yo = b.id === admin.yo;
                 const activo = mkCheck('Activo', b.activo, yo);
-                const esAdmin = mkCheck('Administrador', b.es_admin, yo);
                 const guardar = el('button', 'ghost', 'Guardar');
                 guardar.type = 'button';
                 guardar.addEventListener('click', async () => {
                     guardar.disabled = true;
                     try {
-                        await rpcAuth('admin_guardar_barbero', { p_id: b.id, p_email: correo.value.trim(), p_activo: activo.checked, p_es_admin: esAdmin.checked });
+                        await rpcAuth('admin_guardar_barbero', { p_id: b.id, p_email: correo.value.trim(), p_activo: activo.checked, p_es_admin: false });
                         aviso('equipoMsg', `Guardado: ${b.nombre}.`, true);
                     } catch (e) {
-                        aviso('equipoMsg', e.code === 'CORREO_INVALIDO' ? 'Revisa el correo, parece que tiene un error.' : e.code === 'NO_PUEDES_QUITARTE' ? 'No puedes quitarte a ti mismo como administrador.' : 'No se pudo guardar. Intenta de nuevo.', false);
+                        aviso('equipoMsg', e.code === 'CORREO_INVALIDO' ? 'Revisa el correo, parece que tiene un error.' : e.code === 'NO_PUEDES_QUITARTE' ? 'No puedes dejarte inactivo a ti mismo.' : 'No se pudo guardar. Intenta de nuevo.', false);
                     } finally { guardar.disabled = false; }
                 });
                 campos.appendChild(guardar);
                 fila.appendChild(campos);
+                lista.appendChild(fila);
+            });
+            dibujarAdmins();
+        }
+
+        function dibujarAdmins() {
+            const lista = $('adminsLista');
+            lista.textContent = '';
+            (admin.administradores || []).forEach(a => {
+                const fila = el('div', 'barbero-fila');
+                fila.appendChild(el('strong', null, a.email));
+                fila.appendChild(el('span', 'nota', a.tiene_cuenta ? 'Ya entra con su clave' : 'Aún no crea su clave'));
                 lista.appendChild(fila);
             });
         }
@@ -1130,7 +1251,31 @@
             $('agendaView').hidden = false;
             $('who').textContent = session.email || '';
             await prepararPerfil();
+            if (perfilOk && !perfil) { await mostrarSolicitud(); return; }
             cargarAgenda();
+        }
+
+        // Cuenta sin perfil en el equipo: pide acceso y espera que un administrador la acepte
+        async function mostrarSolicitud() {
+            $('agendaView').hidden = true;
+            $('solicitudView').hidden = false;
+            let sol = null;
+            try { sol = await rpcAuth('mi_solicitud'); } catch (e) { sol = null; }
+            if (sol && sol.estado === 'equipo') { $('solicitudView').hidden = true; $('agendaView').hidden = false; await prepararPerfil(); cargarAgenda(); return; }
+            dibujarSolicitud(sol);
+        }
+        function dibujarSolicitud(sol) {
+            const form = $('solicitudForm');
+            const msg = $('solicitudMsg');
+            msg.className = 'msg'; msg.textContent = '';
+            const pedir = !sol;
+            $('solicitudNombre').hidden = !pedir;
+            form.querySelector('label[for="solicitudNombre"]').hidden = !pedir;
+            $('solicitudBtn').hidden = !pedir;
+            if (!sol) $('solicitudLead').textContent = 'Tu cuenta todavía no está en el equipo. Pide acceso y un administrador lo revisa.';
+            else if (sol.estado === 'pendiente') $('solicitudLead').textContent = 'Tu solicitud está pendiente. Cuando un administrador la acepte, vuelve a entrar y verás tu agenda.';
+            else if (sol.estado === 'rechazada') $('solicitudLead').textContent = 'Tu solicitud no fue aceptada. Si crees que es un error, habla con el local.';
+            else $('solicitudLead').textContent = 'Tu solicitud fue aceptada. Sal y vuelve a entrar.';
         }
 
         $('loginForm').addEventListener('submit', async (ev) => {
@@ -1291,6 +1436,28 @@
         $('modal').addEventListener('click', (ev) => { if (ev.target === $('modal')) cerrarModal(); });
         document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('modal').hidden) cerrarModal(); });
         $('logoutBtn').addEventListener('click', salir);
+        $('solicitudSalir').addEventListener('click', salir);
+        $('solicitudForm').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const nombre = $('solicitudNombre').value.trim();
+            if (nombre.length < 2) { aviso('solicitudMsg', 'Escribe tu nombre.', false); return; }
+            $('solicitudBtn').disabled = true;
+            try {
+                const r = await rpcAuth('solicitar_acceso', { p_nombre: nombre });
+                if (r && r.estado === 'equipo') { await mostrarSolicitud(); return; }
+                if (r && r.nuevo && r.id) {
+                    const token = await tokenVigente();
+                    fetch(`${SUPABASE_URL}/functions/v1/aviso-solicitud`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify({ id: r.id })
+                    }).catch(() => {});
+                }
+                dibujarSolicitud(r);
+            } catch (e) {
+                aviso('solicitudMsg', 'No se pudo enviar la solicitud. Intenta de nuevo.', false);
+            } finally { $('solicitudBtn').disabled = false; }
+        });
 
         // Enlaces que llegan por correo (confirmar cuenta o restablecer clave)
         const hash = new URLSearchParams(location.hash.slice(1));
