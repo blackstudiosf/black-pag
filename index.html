@@ -1465,6 +1465,60 @@
             cursor: pointer;
         }
 
+        /* Ventana de cita confirmada */
+        .cita-ok {
+            position: fixed; inset: 0; z-index: 3000;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px;
+            background: rgba(6,6,7,0.72);
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+            opacity: 0; visibility: hidden;
+            transition: opacity .45s cubic-bezier(.2,.7,.2,1), visibility 0s linear .45s;
+        }
+        .cita-ok.abierta { opacity: 1; visibility: visible; transition: opacity .45s cubic-bezier(.2,.7,.2,1); }
+        .cita-ok-caja {
+            position: relative;
+            width: 100%; max-width: 440px;
+            background: #1c1d1f;
+            border: 1px solid #3a3c40;
+            padding: 40px 32px 32px;
+            text-align: center;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+            transform: translateY(24px) scale(.96);
+            transition: transform .6s cubic-bezier(.2,.8,.2,1);
+        }
+        .cita-ok.abierta .cita-ok-caja { transform: none; }
+        .cita-ok-logo { width: 150px; height: auto; margin: 0 auto 22px; display: block; }
+        .cita-ok-check { width: 58px; height: 58px; margin: 0 auto 18px; display: block; }
+        .cita-ok-check circle { fill: none; stroke: #ffffff; stroke-width: 2; stroke-dasharray: 160; stroke-dashoffset: 160; }
+        .cita-ok-check path { fill: none; stroke: #ffffff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; }
+        .cita-ok.abierta .cita-ok-check circle { transition: stroke-dashoffset .8s cubic-bezier(.65,0,.35,1) .25s; stroke-dashoffset: 0; }
+        .cita-ok.abierta .cita-ok-check path { transition: stroke-dashoffset .45s cubic-bezier(.65,0,.35,1) .9s; stroke-dashoffset: 0; }
+        .cita-ok h2 { font-family: var(--font-heading); font-size: 1.6rem; letter-spacing: 4px; text-transform: uppercase; margin: 0 0 8px; color: #fff; }
+        .cita-ok-gracias { color: #d0d1d4; margin: 0 0 22px; font-size: 1rem; }
+        .cita-ok-detalle { list-style: none; margin: 0 0 22px; padding: 0; text-align: left; border-top: 1px solid #34363a; }
+        .cita-ok-detalle li { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid #34363a; font-size: .95rem; }
+        .cita-ok-detalle span { color: #9a9ca1; text-transform: uppercase; letter-spacing: 2px; font-size: .72rem; padding-top: 3px; }
+        .cita-ok-detalle b { color: #fff; text-align: right; }
+        .cita-ok-nota { color: #a9abb0; font-size: .85rem; margin: 0 0 24px; }
+        .cita-ok-cerrar { position: absolute; top: 12px; right: 14px; background: none; border: 0; color: #9a9ca1; font-size: 1.6rem; line-height: 1; cursor: pointer; padding: 6px; }
+        .cita-ok-cerrar:hover { color: #fff; }
+        .cita-ok .btn { width: 100%; }
+
+        /* Aparición suave al bajar por la página */
+        html.rv-js .rv { opacity: 0; }
+        html.rv-js .rv-in { animation: rvAparecer 1s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--rv-delay, 0s); }
+        @keyframes rvAparecer {
+            from { opacity: 0; translate: 0 36px; }
+            to { opacity: 1; translate: 0 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html.rv-js .rv { opacity: 1; }
+            html.rv-js .rv-in { animation: none; }
+            .cita-ok, .cita-ok-caja, .cita-ok-check circle, .cita-ok-check path { transition: none !important; }
+            .cita-ok-check circle, .cita-ok-check path { stroke-dashoffset: 0; }
+        }
+
         /* RESPONSIVE DESIGN */
         @media (max-width: 992px) {
             .booking-layout, .about-grid, .contact-grid {
@@ -1572,6 +1626,7 @@
             }
         }
     </style>
+    <script>if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && 'IntersectionObserver' in window) document.documentElement.classList.add('rv-js');</script>
 </head>
 <body>
 
@@ -1620,6 +1675,24 @@
             <button class="btn btn-primary" style="width: 100%;">FINALIZAR COMPRA</button>
         </div>
     </aside>
+
+    <div class="cita-ok" id="citaOk" role="dialog" aria-modal="true" aria-labelledby="citaOkTitulo" aria-hidden="true">
+        <div class="cita-ok-caja">
+            <button type="button" class="cita-ok-cerrar" aria-label="Cerrar">&times;</button>
+            <img class="cita-ok-logo" src="imagenes/logo-black.svg" alt="BLACK">
+            <svg class="cita-ok-check" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="25"/><path d="M18 30 l7 7 l15 -16"/></svg>
+            <h2 id="citaOkTitulo">Cita confirmada</h2>
+            <p class="cita-ok-gracias">Gracias por preferirnos, <span id="citaOkNombre"></span>.</p>
+            <ul class="cita-ok-detalle">
+                <li><span>Servicio</span><b id="citaOkServicio"></b></li>
+                <li><span>Con</span><b id="citaOkBarbero"></b></li>
+                <li><span>Día</span><b id="citaOkDia"></b></li>
+                <li><span>Hora</span><b id="citaOkHora"></b></li>
+            </ul>
+            <p class="cita-ok-nota" id="citaOkNota">Te enviamos la confirmación a tu correo. Si necesitas cambiar tu hora, escríbenos por WhatsApp.</p>
+            <button type="button" class="btn btn-primary" id="citaOkListo">LISTO</button>
+        </div>
+    </div>
 
     <section class="hero" id="home">
         <div class="hero-fotos" aria-hidden="true">
@@ -2624,6 +2697,37 @@
             if (selectedTime && !grid.querySelector('.time-slot.selected')) selectedTime = null;
         }
 
+        // Ventana de cita confirmada
+        let citaOkAntes = null;
+        function abrirCitaOk(d) {
+            const v = document.getElementById('citaOk');
+            document.getElementById('citaOkNombre').textContent = (d.nombre || '').split(' ')[0];
+            document.getElementById('citaOkServicio').textContent = String(d.servicio || '').replace(/\s*\(\$[\d.]+\)\s*$/, '');
+            document.getElementById('citaOkBarbero').textContent = d.barbero || '';
+            document.getElementById('citaOkDia').textContent = d.dia || '';
+            document.getElementById('citaOkHora').textContent = d.hora || '';
+            document.getElementById('citaOkNota').textContent = d.email
+                ? 'Te enviamos la confirmación a tu correo. Si necesitas cambiar tu hora, escríbenos por WhatsApp.'
+                : 'Si necesitas cambiar tu hora, escríbenos por WhatsApp.';
+            citaOkAntes = document.activeElement;
+            v.setAttribute('aria-hidden', 'false');
+            v.classList.add('abierta');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('citaOkListo').focus(), 50);
+        }
+        function cerrarCitaOk() {
+            const v = document.getElementById('citaOk');
+            if (!v.classList.contains('abierta')) return;
+            v.classList.remove('abierta');
+            v.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+            if (citaOkAntes && citaOkAntes.focus) citaOkAntes.focus();
+        }
+        document.getElementById('citaOkListo').addEventListener('click', cerrarCitaOk);
+        document.querySelector('#citaOk .cita-ok-cerrar').addEventListener('click', cerrarCitaOk);
+        document.getElementById('citaOk').addEventListener('click', (e) => { if (e.target.id === 'citaOk') cerrarCitaOk(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarCitaOk(); });
+
         function showBookingResult(kind, text) {
             const box = document.getElementById('bookingResult');
             box.className = 'booking-result ' + kind;
@@ -2685,6 +2789,7 @@
                     body: JSON.stringify({ id })
                 }).catch(() => {});
                 showBookingResult('ok', `¡Reserva confirmada! ${service} con ${barberNames[selectedBarber]} el ${selectedDate} a las ${selectedTime}. Te esperamos, ${name}.`);
+                abrirCitaOk({ nombre: name, servicio: service, barbero: barberNames[selectedBarber], dia: selectedDate, hora: selectedTime, email });
                 document.getElementById('bookingForm').reset();
                 igInput.disabled = false;
                 igInput.required = true;
@@ -2875,6 +2980,53 @@ fetch("secciones/servicios.html")
     });
     function iniciar() { cargar(fotos[1]); programar(); }
     if (document.readyState === 'complete') iniciar(); else window.addEventListener('load', iniciar);
+})();
+</script>
+<script>
+// Aparición suave de las secciones al bajar por la página
+(function () {
+    if (!document.documentElement.classList.contains('rv-js')) return;
+    var SEL = [
+        'section:not(.hero) .tag', 'section:not(.hero) .section-title', 'section:not(.hero) .subtitle',
+        'section:not(.hero) .text-center > p', '.foto-banner', '.about-text', '.about-grid img',
+        '.step-card', '.service-card', '.product-card', '.team-card', '.contact-item',
+        '.contact-photo', '.contact-map', '.booking-container', '.tabs', '.filter-bar', '.social-links'
+    ].join(',');
+    var io = new IntersectionObserver(function (entradas) {
+        entradas.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            var el = e.target;
+            io.unobserve(el);
+            el.classList.add('rv-in');
+            el.classList.remove('rv');
+            el.addEventListener('animationend', function () {
+                el.classList.remove('rv-in'); el.style.removeProperty('--rv-delay');
+            }, { once: true });
+        });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+
+    function preparar(raiz) {
+        raiz.querySelectorAll(SEL).forEach(function (el) {
+            if (el.dataset.rv) return;
+            el.dataset.rv = '1';
+            // escalonado suave entre tarjetas hermanas
+            var p = el.parentElement, i = 0;
+            if (p && p.children.length > 1 && /card|item/.test(el.className)) {
+                i = Array.prototype.indexOf.call(p.children, el) % 4;
+            }
+            if (i) el.style.setProperty('--rv-delay', (i * 0.09).toFixed(2) + 's');
+            var r = el.getBoundingClientRect();
+            if (r.top < window.innerHeight * 0.92 && r.bottom > 0) return; // ya visible al cargar
+            el.classList.add('rv');
+            io.observe(el);
+        });
+    }
+    preparar(document);
+    ['servicios-container', 'contacto-container'].forEach(function (id) {
+        var c = document.getElementById(id);
+        if (!c) return;
+        new MutationObserver(function () { preparar(c); }).observe(c, { childList: true });
+    });
 })();
 </script>
 </body>
