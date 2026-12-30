@@ -1589,6 +1589,14 @@
         .cita-ok-cerrar { position: absolute; top: 12px; right: 14px; background: none; border: 0; color: #9a9ca1; font-size: 1.6rem; line-height: 1; cursor: pointer; padding: 6px; }
         .cita-ok-cerrar:hover { color: #fff; }
         .cita-ok .btn { width: 100%; }
+        .aviso-falta-icono { width: 52px; height: 52px; margin: 0 auto 16px; display: block; color: #fff; font-size: 2.6rem; line-height: 52px; }
+        .aviso-falta-texto { color: #e4e5e8; font-size: 1.02rem; line-height: 1.55; margin: 0 0 14px; }
+        .aviso-falta-ayuda { color: #a9abb0; font-size: .85rem; margin: 0 0 20px; }
+        .aviso-falta-acepto { display: flex; align-items: flex-start; gap: 10px; text-align: left; background: #26272a; border: 1px solid #3a3c40; padding: 12px 14px; margin: 0 0 18px; color: #fff; font-size: .92rem; cursor: pointer; }
+        .aviso-falta-acepto input { width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0; accent-color: #ffffff; cursor: pointer; }
+        .aviso-falta-volver { display: block; width: 100%; margin-top: 12px; background: none; border: 0; color: #9a9ca1; font-size: .85rem; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; padding: 8px; }
+        .aviso-falta-volver:hover { color: #fff; }
+        #avisoFaltaOk:disabled { opacity: .45; cursor: not-allowed; }
 
         /* Aparición suave al bajar por la página */
         html.rv-js .rv { opacity: 0; }
@@ -1803,6 +1811,19 @@
         </div>
     </div>
 
+    <div class="cita-ok" id="avisoFalta" role="dialog" aria-modal="true" aria-labelledby="avisoFaltaTitulo" aria-describedby="avisoFaltaTexto" aria-hidden="true">
+        <div class="cita-ok-caja">
+            <button type="button" class="cita-ok-cerrar" aria-label="Volver sin agendar">&times;</button>
+            <span class="aviso-falta-icono" aria-hidden="true"><i class="fa-regular fa-calendar-xmark"></i></span>
+            <h2 id="avisoFaltaTitulo">Antes de agendar</h2>
+            <p class="aviso-falta-texto" id="avisoFaltaTexto">Si no asistes a tu cita sin previo aviso, en tu siguiente corte se te cobrará un adicional por la cita perdida.</p>
+            <p class="aviso-falta-ayuda">Si no puedes venir, avísanos por WhatsApp antes de tu hora.</p>
+            <label class="aviso-falta-acepto"><input type="checkbox" id="avisoFaltaCheck"> <span>Entiendo y acepto esta condición.</span></label>
+            <button type="button" class="btn btn-primary" id="avisoFaltaOk" disabled>ACEPTO Y AGENDO</button>
+            <button type="button" class="aviso-falta-volver" id="avisoFaltaVolver">Volver</button>
+        </div>
+    </div>
+
     <div class="cita-ok" id="citaOk" role="dialog" aria-modal="true" aria-labelledby="citaOkTitulo" aria-hidden="true">
         <div class="cita-ok-caja">
             <button type="button" class="cita-ok-cerrar" aria-label="Cerrar">&times;</button>
@@ -1974,11 +1995,11 @@
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
                             <div class="form-group">
                                 <label>Nombre Completo</label>
-                                <input type="text" class="form-control" id="clientName" placeholder="Ej: Juan Pérez" required>
+                                <input type="text" class="form-control" id="clientName" placeholder="Ej: Juan Pérez" autocomplete="name" minlength="2" maxlength="80" required>
                             </div>
                             <div class="form-group">
                                 <label>Teléfono</label>
-                                <input type="tel" class="form-control" id="clientPhone" placeholder="+56 9 ..." required>
+                                <input type="tel" class="form-control" id="clientPhone" placeholder="+56 9 ..." autocomplete="tel" inputmode="tel" maxlength="20" required>
                             </div>
                             <div class="form-group">
                                 <label for="clientInstagram">Instagram</label>
@@ -1987,7 +2008,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Correo</label>
-                                <input type="email" class="form-control" id="clientEmail" placeholder="correo@ejemplo.com" required>
+                                <input type="email" class="form-control" id="clientEmail" placeholder="correo@ejemplo.com" autocomplete="email" maxlength="120" required>
                             </div>
                         </div>
 
@@ -3029,7 +3050,6 @@
             const phone = document.getElementById('clientPhone').value.trim();
             const email = document.getElementById('clientEmail').value.trim();
             const instagram = noIg.checked ? 'Sin Instagram' : igInput.value.trim().replace(/^@+/, '');
-            const button = document.getElementById('bookingSubmit');
 
             if (!service) {
                 openServicePicker();
@@ -3048,12 +3068,71 @@
                 showBookingResult('error', 'Elige una hora disponible.');
                 return;
             }
+            if (name.length < 2) {
+                showBookingResult('error', 'Escribe tu nombre completo.');
+                document.getElementById('clientName').focus();
+                return;
+            }
+            if (phone.replace(/\D/g, '').length < 8) {
+                showBookingResult('error', 'Escribe tu teléfono completo.');
+                document.getElementById('clientPhone').focus();
+                return;
+            }
             if (instagram !== 'Sin Instagram' && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) {
                 showBookingResult('error', 'Escribe tu usuario de Instagram, o marca "No tengo Instagram".');
                 igInput.focus();
                 return;
             }
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+                showBookingResult('error', 'Escribe un correo válido.');
+                document.getElementById('clientEmail').focus();
+                return;
+            }
 
+            showBookingResult('', '');
+            abrirAvisoFalta(() => guardarReserva({ service, name, phone, email, instagram }));
+        }
+
+        // Aviso de cita perdida: hay que aceptarlo para agendar
+        let avisoFaltaAntes = null;
+        let avisoFaltaSigue = null;
+        function abrirAvisoFalta(siAcepta) {
+            const v = document.getElementById('avisoFalta');
+            const check = document.getElementById('avisoFaltaCheck');
+            avisoFaltaSigue = siAcepta;
+            check.checked = false;
+            document.getElementById('avisoFaltaOk').disabled = true;
+            avisoFaltaAntes = document.activeElement;
+            v.setAttribute('aria-hidden', 'false');
+            v.classList.add('abierta');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => check.focus(), 50);
+        }
+        function cerrarAvisoFalta(volverFoco) {
+            const v = document.getElementById('avisoFalta');
+            if (!v.classList.contains('abierta')) return;
+            v.classList.remove('abierta');
+            v.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+            avisoFaltaSigue = null;
+            if (volverFoco && avisoFaltaAntes && avisoFaltaAntes.focus) avisoFaltaAntes.focus();
+        }
+        document.getElementById('avisoFaltaCheck').addEventListener('change', (e) => {
+            document.getElementById('avisoFaltaOk').disabled = !e.target.checked;
+        });
+        document.getElementById('avisoFaltaOk').addEventListener('click', () => {
+            if (!document.getElementById('avisoFaltaCheck').checked) return;
+            const sigue = avisoFaltaSigue;
+            cerrarAvisoFalta(false);
+            if (sigue) sigue();
+        });
+        document.getElementById('avisoFaltaVolver').addEventListener('click', () => cerrarAvisoFalta(true));
+        document.querySelector('#avisoFalta .cita-ok-cerrar').addEventListener('click', () => cerrarAvisoFalta(true));
+        document.getElementById('avisoFalta').addEventListener('click', (e) => { if (e.target.id === 'avisoFalta') cerrarAvisoFalta(true); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarAvisoFalta(true); });
+
+        async function guardarReserva({ service, name, phone, email, instagram }) {
+            const button = document.getElementById('bookingSubmit');
             button.disabled = true;
             button.textContent = 'GUARDANDO TU RESERVA...';
             try {
@@ -3066,7 +3145,8 @@
                     p_telefono: phone,
                     p_email: email,
                     p_instagram: instagram,
-                    p_duracion: duracionServicio()
+                    p_duracion: duracionServicio(),
+                    p_acepta_aviso: true
                 });
                 fetch(`${SUPABASE_URL}/functions/v1/aviso-reserva`, {
                     method: 'POST',
@@ -3098,6 +3178,14 @@
                 } else if (e.code === 'INSTAGRAM_INVALIDO') {
                     showBookingResult('error', 'Revisa tu usuario de Instagram, o marca "No tengo Instagram".');
                     refreshTakenSlots();
+                } else if (e.code === 'NOMBRE_INVALIDO') {
+                    showBookingResult('error', 'Escribe tu nombre completo.');
+                } else if (e.code === 'TELEFONO_INVALIDO') {
+                    showBookingResult('error', 'Escribe tu teléfono completo.');
+                } else if (e.code === 'CORREO_INVALIDO') {
+                    showBookingResult('error', 'Escribe un correo válido.');
+                } else if (e.code === 'AVISO_NO_ACEPTADO') {
+                    showBookingResult('error', 'Para agendar tienes que aceptar el aviso de cita perdida.');
                 } else if (e.code === 'RESERVA_NO_DISPONIBLE') {
                     showBookingResult('error', 'No pudimos tomar tu reserva en línea. Escríbenos por WhatsApp al +56 9 6808 2885 y te ayudamos a agendar.');
                 } else {
