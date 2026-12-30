@@ -2608,6 +2608,8 @@
                 } else if (e.code === 'INSTAGRAM_INVALIDO') {
                     showBookingResult('error', 'Revisa tu usuario de Instagram, o marca "No tengo Instagram".');
                     refreshTakenSlots();
+                } else if (e.code === 'RESERVA_NO_DISPONIBLE') {
+                    showBookingResult('error', 'No pudimos tomar tu reserva en línea. Escríbenos por WhatsApp al +56 9 6808 2885 y te ayudamos a agendar.');
                 } else {
                     showBookingResult('error', 'No pudimos guardar tu reserva. Inténtalo de nuevo o escríbenos por WhatsApp.');
                 }
