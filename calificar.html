@@ -20,9 +20,10 @@
         .sub b { color: var(--white); }
         .preg { background: var(--bg2); border: 1px solid var(--line); padding: 22px 20px; margin-bottom: 18px; }
         .preg h2 { font-family: 'Syne', sans-serif; font-size: 0.95rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; }
-        .escala { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
-        .escala button { background: transparent; color: var(--text); border: 1px solid var(--line2); padding: 12px 0; font: 600 0.95rem 'Inter', sans-serif; cursor: pointer; touch-action: manipulation; }
-        .escala button[aria-pressed="true"] { background: var(--white); color: #111; border-color: var(--white); }
+        .escala { display: flex; gap: 4px; }
+        .escala button { background: none; border: 0; color: #4a4b4f; font-size: 2.6rem; line-height: 1; padding: 2px 4px; cursor: pointer; touch-action: manipulation; transition: color .15s, transform .15s; }
+        .escala button.on { color: #d4d7dc; text-shadow: 0 0 10px rgba(212,215,220,.35); }
+        .escala button:active { transform: scale(.92); }
         .extremos { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.78rem; margin-top: 8px; }
         textarea { width: 100%; min-height: 100px; background: transparent; color: var(--text); border: 1px solid var(--line2); padding: 12px; font: inherit; resize: vertical; }
         .btn { display: inline-block; width: 100%; text-align: center; background: var(--white); color: #111; border: 1px solid var(--white); padding: 16px 20px; font: 700 0.82rem 'Inter', sans-serif; letter-spacing: 2px; text-transform: uppercase; text-decoration: none; cursor: pointer; margin-top: 6px; }
@@ -31,7 +32,6 @@
         .msg { margin-top: 14px; min-height: 1.4em; color: #ff9b9b; }
         .gracias { text-align: center; }
         .gracias p { color: #cfcfd2; margin: 10px 0 22px; }
-        @media (max-width: 420px) { .escala { grid-template-columns: repeat(5, 1fr); } }
     </style>
 </head>
 <body>
@@ -44,19 +44,19 @@
             <p class="sub" id="intro"></p>
             <div class="preg">
                 <h2>La atención</h2>
-                <div class="escala" id="escalaAtencion" role="group" aria-label="Califica la atención del 1 al 10"></div>
-                <div class="extremos"><span>1 · Muy mala</span><span>10 · Excelente</span></div>
+                <div class="escala" id="escalaAtencion" role="group" aria-label="Califica la atención del 1 al 5"></div>
+                <div class="extremos"><span>1 · Muy mala</span><span>5 · Excelente</span></div>
             </div>
             <div class="preg">
                 <h2>Tu corte</h2>
-                <div class="escala" id="escalaCorte" role="group" aria-label="Califica tu corte del 1 al 10"></div>
-                <div class="extremos"><span>1 · Muy malo</span><span>10 · Excelente</span></div>
+                <div class="escala" id="escalaCorte" role="group" aria-label="Califica tu corte del 1 al 5"></div>
+                <div class="extremos"><span>1 · Muy malo</span><span>5 · Excelente</span></div>
             </div>
             <div class="preg">
-                <h2>¿Algo que podamos mejorar? (opcional)</h2>
+                <h2>Cuéntanos qué podemos mejorar</h2>
                 <textarea id="comentario" maxlength="1000" placeholder="Escribe aquí si quieres contarnos algo más"></textarea>
             </div>
-            <button class="btn" type="submit" id="enviar">Enviar calificación</button>
+            <button class="btn" type="submit" id="enviar">Enviar</button>
             <p class="msg" id="msg" role="status"></p>
         </form>
 
@@ -92,20 +92,28 @@
             return data;
         }
 
+        function pintar(contenedor, valor) {
+            contenedor.querySelectorAll('button').forEach((x, i) => {
+                x.classList.toggle('on', i < valor);
+                x.setAttribute('aria-pressed', String(i + 1 === valor));
+            });
+        }
         function escala(contenedor, clave) {
-            for (let n = 1; n <= 10; n++) {
+            for (let n = 1; n <= 5; n++) {
                 const b = document.createElement('button');
                 b.type = 'button';
-                b.textContent = String(n);
+                b.textContent = '★';
                 b.setAttribute('aria-pressed', 'false');
-                b.setAttribute('aria-label', `${n} de 10`);
+                b.setAttribute('aria-label', `${n} de 5 estrellas`);
                 b.addEventListener('click', () => {
                     notas[clave] = n;
-                    contenedor.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+                    pintar(contenedor, n);
                     $('msg').textContent = '';
+                    rpc('encuesta_votar', { p_token: token, p_campo: clave, p_valor: n }).catch(() => {});
                 });
                 contenedor.appendChild(b);
             }
+            if (notas[clave]) pintar(contenedor, notas[clave]);
         }
 
         function mostrarListo(resenaUrl, yaRespondida) {
@@ -127,10 +135,21 @@
                 intro.append(`Hola ${d.nombre || ''}, califica del 1 al 10 tu visita de `);
                 const s = document.createElement('b'); s.textContent = d.servicio; intro.append(s, ' con ');
                 const b = document.createElement('b'); b.textContent = d.barbero; intro.append(b, '.');
+                const q = new URLSearchParams(location.search);
+                notas.atencion = d.atencion || null;
+                notas.corte = d.corte || null;
+                for (const clave of ['atencion', 'corte']) {
+                    const v = Number(q.get(clave));
+                    if (Number.isInteger(v) && v >= 1 && v <= 5) {
+                        notas[clave] = v;
+                        rpc('encuesta_votar', { p_token: token, p_campo: clave, p_valor: v }).catch(() => {});
+                    }
+                }
                 escala($('escalaAtencion'), 'atencion');
                 escala($('escalaCorte'), 'corte');
                 $('cargando').hidden = true;
                 $('form').hidden = false;
+                if (location.hash === '#comentario') { $('comentario').scrollIntoView({ block: 'center' }); $('comentario').focus({ preventScroll: true }); }
             } catch (e) {
                 $('cargando').innerHTML = '<p class="sub">No pudimos cargar la encuesta. Intenta de nuevo en un rato.</p>';
             }
@@ -138,7 +157,7 @@
 
         $('form').addEventListener('submit', async (ev) => {
             ev.preventDefault();
-            if (!notas.atencion || !notas.corte) { $('msg').textContent = 'Elige un número para la atención y otro para tu corte.'; return; }
+            if (!notas.atencion || !notas.corte) { $('msg').textContent = 'Marca las estrellas de la atención y de tu corte.'; return; }
             $('enviar').disabled = true;
             try {
                 const r = await rpc('encuesta_responder', { p_token: token, p_atencion: notas.atencion, p_corte: notas.corte, p_comentario: $('comentario').value });
