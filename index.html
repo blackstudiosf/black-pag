@@ -325,13 +325,47 @@
             align-items: center;
             justify-content: center;
             text-align: center;
-            background: linear-gradient(rgba(8,8,8,0.62), rgba(8,8,8,0.88)), 
-                        url('imagenes/fachada.jpg') center 30%/cover no-repeat;
+            background-color: #080808;
+            overflow: hidden;
+            isolation: isolate;
+        }
+
+        /* Fondo de la portada: fotos que se van cambiando con fundido y zoom lento */
+        .hero-fotos { position: absolute; inset: 0; z-index: 0; }
+        .hero-foto {
+            position: absolute; inset: 0;
+            opacity: 0;
+            transition: opacity 2.2s cubic-bezier(0.45, 0, 0.2, 1);
+            will-change: opacity;
+        }
+        .hero-foto.activa { opacity: 1; z-index: 1; }
+        .hero-foto picture, .hero-foto img { display: block; width: 100%; height: 100%; }
+        .hero-foto img {
+            object-fit: cover;
+            object-position: center;
+            transform: scale(1.09);
+            will-change: transform;
+        }
+        .hero-foto.zoom img {
+            transform: scale(1);
+            transition: transform 9s cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+        .hero-velo {
+            position: absolute; inset: 0; z-index: 1;
+            background:
+                radial-gradient(ellipse at center, rgba(8,8,8,0.35) 0%, rgba(8,8,8,0.7) 75%),
+                linear-gradient(rgba(8,8,8,0.55), rgba(8,8,8,0.85));
+            pointer-events: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .hero-foto, .hero-foto.zoom img { transition: none; }
+            .hero-foto img, .hero-foto.zoom img { transform: none; }
         }
 
         .hero-content {
             max-width: 900px;
             padding: 0 20px;
+            position: relative;
             z-index: 2;
         }
 
@@ -1588,6 +1622,65 @@
     </aside>
 
     <section class="hero" id="home">
+        <div class="hero-fotos" aria-hidden="true">
+            <div class="hero-foto activa zoom">
+                <picture>
+                    <source media="(max-aspect-ratio: 4/5)" type="image/webp" srcset="imagenes/portada/fachada-900.webp">
+                    <source media="(max-aspect-ratio: 4/5)" srcset="imagenes/portada/fachada-900.jpg">
+                    <source type="image/webp" srcset="imagenes/portada/fachada-1920.webp">
+                    <img src="imagenes/portada/fachada-1920.jpg" alt="" fetchpriority="high" decoding="async">
+                </picture>
+            </div>
+            <div class="hero-foto">
+                <picture>
+                    <source media="(max-aspect-ratio: 4/5)" type="image/webp" data-srcset="imagenes/portada/ventana-900.webp">
+                    <source media="(max-aspect-ratio: 4/5)" data-srcset="imagenes/portada/ventana-900.jpg">
+                    <source type="image/webp" data-srcset="imagenes/portada/ventana-1920.webp">
+                    <img data-src="imagenes/portada/ventana-1920.jpg" alt="" decoding="async">
+                </picture>
+            </div>
+            <div class="hero-foto">
+                <picture>
+                    <source media="(max-aspect-ratio: 4/5)" type="image/webp" data-srcset="imagenes/portada/sillones-900.webp">
+                    <source media="(max-aspect-ratio: 4/5)" data-srcset="imagenes/portada/sillones-900.jpg">
+                    <source type="image/webp" data-srcset="imagenes/portada/sillones-1920.webp">
+                    <img data-src="imagenes/portada/sillones-1920.jpg" alt="" decoding="async">
+                </picture>
+            </div>
+            <div class="hero-foto">
+                <picture>
+                    <source media="(max-aspect-ratio: 4/5)" type="image/webp" data-srcset="imagenes/portada/meson-900.webp">
+                    <source media="(max-aspect-ratio: 4/5)" data-srcset="imagenes/portada/meson-900.jpg">
+                    <source type="image/webp" data-srcset="imagenes/portada/meson-1920.webp">
+                    <img data-src="imagenes/portada/meson-1920.jpg" alt="" decoding="async">
+                </picture>
+            </div>
+            <div class="hero-foto">
+                <picture>
+                    <source media="(max-aspect-ratio: 4/5)" type="image/webp" data-srcset="imagenes/portada/lavado-900.webp">
+                    <source media="(max-aspect-ratio: 4/5)" data-srcset="imagenes/portada/lavado-900.jpg">
+                    <source type="image/webp" data-srcset="imagenes/portada/lavado-1920.webp">
+                    <img data-src="imagenes/portada/lavado-1920.jpg" alt="" decoding="async">
+                </picture>
+            </div>
+            <div class="hero-foto">
+                <picture>
+                    <source media="(max-aspect-ratio: 4/5)" type="image/webp" data-srcset="imagenes/portada/recepcion-900.webp">
+                    <source media="(max-aspect-ratio: 4/5)" data-srcset="imagenes/portada/recepcion-900.jpg">
+                    <source type="image/webp" data-srcset="imagenes/portada/recepcion-1920.webp">
+                    <img data-src="imagenes/portada/recepcion-1920.jpg" alt="" decoding="async">
+                </picture>
+            </div>
+            <div class="hero-foto">
+                <picture>
+                    <source media="(max-aspect-ratio: 4/5)" type="image/webp" data-srcset="imagenes/portada/estaciones-900.webp">
+                    <source media="(max-aspect-ratio: 4/5)" data-srcset="imagenes/portada/estaciones-900.jpg">
+                    <source type="image/webp" data-srcset="imagenes/portada/estaciones-1920.webp">
+                    <img data-src="imagenes/portada/estaciones-1920.jpg" alt="" decoding="async">
+                </picture>
+            </div>
+        </div>
+        <div class="hero-velo"></div>
         <div class="hero-content">
             <span class="tag">Salón de Peluquería Black</span>
             <h1 class="hero-title"><img src="imagenes/logo-black.svg" alt="BLACK"></h1>
@@ -2739,6 +2832,50 @@ fetch("secciones/servicios.html")
     .catch(error => {
         console.error("Error al cargar servicios:", error);
     });
+</script>
+<script>
+// Portada: cambia la foto de fondo cada 6 segundos con un fundido suave
+(function () {
+    var fotos = Array.prototype.slice.call(document.querySelectorAll('.hero-foto'));
+    if (fotos.length < 2) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var actual = 0, timer = null, ESPERA = 6000;
+
+    function cargar(f) {
+        var img = f.querySelector('img');
+        if (img.dataset.src) {
+            f.querySelectorAll('source[data-srcset]').forEach(function (s) { s.srcset = s.dataset.srcset; s.removeAttribute('data-srcset'); });
+            img.src = img.dataset.src; img.removeAttribute('data-src');
+        }
+        if (img.complete && img.naturalWidth) return Promise.resolve();
+        return new Promise(function (ok) {
+            img.addEventListener('load', function () { (img.decode ? img.decode() : Promise.resolve()).then(ok, ok); }, { once: true });
+            img.addEventListener('error', function () { ok(); }, { once: true });
+        });
+    }
+
+    function siguiente() {
+        var prox = (actual + 1) % fotos.length;
+        cargar(fotos[prox]).then(function () {
+            var antes = fotos[actual], nueva = fotos[prox];
+            nueva.classList.remove('zoom');
+            void nueva.offsetWidth;
+            nueva.classList.add('activa', 'zoom');
+            antes.classList.remove('activa');
+            setTimeout(function () { if (!antes.classList.contains('activa')) antes.classList.remove('zoom'); }, 2400);
+            actual = prox;
+            cargar(fotos[(prox + 1) % fotos.length]);
+            programar();
+        });
+    }
+    function programar() { clearTimeout(timer); timer = setTimeout(siguiente, ESPERA); }
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) clearTimeout(timer); else programar();
+    });
+    function iniciar() { cargar(fotos[1]); programar(); }
+    if (document.readyState === 'complete') iniciar(); else window.addEventListener('load', iniciar);
+})();
 </script>
 </body>
 </html>
