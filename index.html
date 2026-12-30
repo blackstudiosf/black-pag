@@ -338,13 +338,18 @@
         .resenas-resumen { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 34px; color: var(--text-muted); }
         .resenas-resumen .nota { font-size: 2rem; font-weight: 700; color: #fff; font-family: 'Syne', sans-serif; }
         .resenas-estrellas { color: #d4d7dc; letter-spacing: 2px; }
-        .resenas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-bottom: 34px; }
-        .resena-card { background: var(--bg-secondary); border: 1px solid #222; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
-        .resena-cab { display: flex; align-items: center; gap: 12px; }
-        .resena-cab img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
-        .resena-cab strong { display: block; color: #fff; font-size: 0.95rem; }
-        .resena-cab span { color: var(--text-muted); font-size: 0.8rem; }
-        .resena-texto { color: #cfcfd2; font-size: 0.92rem; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+        .resenas-grid { display: flex; flex-direction: column; gap: 18px; max-width: 760px; margin: 0 auto 34px; }
+        .resena-msg { display: flex; align-items: flex-end; gap: 10px; max-width: 88%; }
+        .resena-msg.der { align-self: flex-end; flex-direction: row-reverse; }
+        .resena-avatar { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #2a2b2e; color: #d4d7dc; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.95rem; }
+        .resena-burbuja { background: #1c1d20; border: 1px solid #2c2d31; border-radius: 18px 18px 18px 4px; padding: 14px 18px; }
+        .resena-msg.der .resena-burbuja { background: #26272b; border-radius: 18px 18px 4px 18px; }
+        .resena-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+        .resena-cab strong, .resena-cab a { color: #fff; font-size: 0.92rem; font-weight: 600; text-decoration: none; }
+        .resena-burbuja .resenas-estrellas { font-size: 0.85rem; }
+        .resena-texto { color: #dedfe2; font-size: 0.93rem; line-height: 1.55; margin: 6px 0 6px; white-space: pre-line; }
+        .resena-cuando { display: block; color: var(--text-muted); font-size: 0.75rem; text-align: right; }
+        @media (max-width: 560px) { .resena-msg { max-width: 100%; } }
         .resenas-botones { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
         /* Menos espacio entre la portada y Servicios */
         #servicios.section-padding { padding-top: 56px; }
@@ -3458,20 +3463,24 @@ fetch("secciones/servicios.html")
                 res.hidden = false;
             }
             const grid = document.getElementById('resenasGrid');
-            (datos.resenas || []).filter(r => r.estrellas >= 4 && r.texto).slice(0, 6).forEach(r => {
-                const card = document.createElement('article'); card.className = 'resena-card';
+            (datos.resenas || []).filter(r => r.texto).forEach((r, i) => {
+                const msg = document.createElement('article'); msg.className = 'resena-msg' + (i % 2 ? ' der' : '');
+                let av;
+                if (seguro(r.foto)) { av = document.createElement('img'); av.src = r.foto; av.alt = ''; av.loading = 'lazy'; av.referrerPolicy = 'no-referrer'; }
+                else { av = document.createElement('span'); av.textContent = (r.autor || 'C').trim().charAt(0).toUpperCase(); }
+                av.className = 'resena-avatar';
+                const burbuja = document.createElement('div'); burbuja.className = 'resena-burbuja';
                 const cab = document.createElement('div'); cab.className = 'resena-cab';
-                if (seguro(r.foto)) { const img = document.createElement('img'); img.src = r.foto; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; cab.appendChild(img); }
-                const quien = document.createElement('div');
                 const nom = document.createElement(seguro(r.autor_url) ? 'a' : 'strong');
                 nom.textContent = r.autor || 'Cliente de Google';
-                if (nom.tagName === 'A') { nom.href = r.autor_url; nom.target = '_blank'; nom.rel = 'noopener'; nom.style.color = '#fff'; nom.style.fontWeight = '600'; nom.style.display = 'block'; }
-                const cuando = document.createElement('span'); cuando.textContent = r.cuando || '';
-                quien.append(nom, cuando); cab.appendChild(quien);
-                const est = document.createElement('div'); est.className = 'resenas-estrellas'; est.textContent = estrellas(r.estrellas);
+                if (nom.tagName === 'A') { nom.href = r.autor_url; nom.target = '_blank'; nom.rel = 'noopener'; }
+                const est = document.createElement('span'); est.className = 'resenas-estrellas'; est.textContent = estrellas(r.estrellas);
+                cab.append(nom, est);
                 const txt = document.createElement('p'); txt.className = 'resena-texto'; txt.textContent = r.texto;
-                card.append(cab, est, txt);
-                grid.appendChild(card);
+                const cuando = document.createElement('span'); cuando.className = 'resena-cuando'; cuando.textContent = r.cuando || '';
+                burbuja.append(cab, txt, cuando);
+                msg.append(av, burbuja);
+                grid.appendChild(msg);
             });
         })
         .catch(() => {});
