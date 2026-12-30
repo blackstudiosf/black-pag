@@ -378,7 +378,7 @@
             }
             panel.appendChild(el('label', null, 'Ficha del cliente'));
             panel.appendChild(el('p', 'nota', 'Solo lo ve el equipo. Anota lo justo, nada que al cliente le incomodaría leer.'));
-            const gustos = campoFicha(panel, 'Qué le gusta', ficha && ficha.gustos, 'Ej: degradado bajo, conversa poco temprano, café sin azúcar');
+            const gustos = campoFicha(panel, 'Qué le gusta', ficha && ficha.gustos, 'Ej: degradado bajo, conversa poco, prefiere temprano, café sin azúcar');
             const corte = campoFicha(panel, 'Último corte', ficha && ficha.ultimo_corte, 'Ej: fade medio, tijera arriba, barba perfilada');
             const charla = campoFicha(panel, 'De qué conversaron', ficha && ficha.conversaciones, 'Ej: se va de viaje al sur en febrero');
             const fila = el('div', 'row');
