@@ -450,6 +450,14 @@
             transform: translateY(-5px);
         }
 
+        .service-img {
+            display: block;
+            width: calc(100% + 60px);
+            margin: -30px -30px 22px;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+        }
+
         .service-header {
             display: flex;
             justify-content: space-between;
@@ -2406,8 +2414,9 @@
         function selectServiceForBooking(serviceName, servicePrice) {
             const select = document.getElementById('bookServiceSelect');
             for(let i = 0; i < select.options.length; i++) {
-                if(select.options[i].text.includes(serviceName)) {
+                if(select.options[i].value && spSplit(select.options[i].text).name === serviceName) {
                     select.selectedIndex = i;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
                     syncServicePicker(true);
                     break;
                 }
@@ -2603,8 +2612,9 @@
                 CONFIG = await rpc('config_publica', {});
                 if (CONFIG && Array.isArray(CONFIG.barberos)) {
                     CONFIG.barberos.forEach(b => { barberNames[b.id] = b.nombre; });
-                    filtrarBarberos();
                 }
+                aplicarServicios();
+                filtrarBarberos();
             } catch (e) {
                 console.error('No se pudo leer la configuración de reservas', e);
             }
@@ -2723,6 +2733,60 @@
             igInput.required = !noIg.checked;
             if (noIg.checked) igInput.value = '';
         });
+        // --- Servicios desde la base de datos (los edita Administración) ---
+        const CATEGORIAS = { barberia: 'Barbería y corte', color: 'Color y tratamientos' };
+        function escSv(t) {
+            return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function imagenSegura(url) {
+            return typeof url === 'string' && (/^https:\/\/vsabpmxrmrfybadkwflm\.supabase\.co\/storage\/v1\/object\/public\/servicios\/[A-Za-z0-9._\/-]+$/.test(url) || /^imagenes\/[A-Za-z0-9._\/-]+$/.test(url)) ? url : null;
+        }
+        function aplicarServicios() {
+            if (!CONFIG || !Array.isArray(CONFIG.servicios) || !CONFIG.servicios.length) return;
+            const lista = CONFIG.servicios.slice().sort((a, b) => (a.categoria === b.categoria ? 0 : a.categoria === 'barberia' ? -1 : 1));
+            // Selector de la reserva
+            const elegido = servicioElegido();
+            while (serviceSelect.options.length > 1) serviceSelect.remove(1);
+            Object.keys(serviceDetails).forEach(k => delete serviceDetails[k]);
+            lista.forEach(sv => {
+                const o = document.createElement('option');
+                o.value = `${sv.nombre} (${sv.precio_txt})`;
+                o.textContent = `${sv.nombre} — ${sv.precio_txt}`;
+                serviceSelect.appendChild(o);
+                serviceDetails[sv.nombre] = [`${sv.duracion_min} min`, CATEGORIAS[sv.categoria] || ''];
+            });
+            serviceSelect.selectedIndex = 0;
+            if (elegido) Array.from(serviceSelect.options).forEach((o, i) => { if (o.value && spSplit(o.text).name === elegido) serviceSelect.selectedIndex = i; });
+            buildServicePicker();
+            syncServicePicker(false);
+            // Sección de servicios
+            ['barberia', 'color'].forEach(cat => {
+                const grid = document.getElementById(cat === 'barberia' ? 'tab-barberia' : 'tab-color');
+                if (!grid) return;
+                grid.innerHTML = lista.filter(sv => sv.categoria === cat).map(sv => {
+                    const img = imagenSegura(sv.imagen_url);
+                    return `<div class="service-card">
+                    <div>
+                        ${img ? `<img class="service-img" src="${escSv(img)}" alt="${escSv(sv.nombre)}" loading="lazy">` : ''}
+                        <div class="service-header">
+                            <h3 class="service-name">${escSv(sv.nombre)}</h3>
+                            <span class="service-price">${escSv(sv.precio_txt)}</span>
+                        </div>
+                        <p class="service-desc">${escSv(sv.descripcion)}</p>
+                    </div>
+                    <div>
+                        <div class="service-meta">
+                            <span><i class="fa-regular fa-clock"></i> ${escSv(sv.duracion_min)} min</span>
+                            <button type="button" class="btn btn-outline" data-reservar="${escSv(sv.nombre)}" style="padding: 6px 12px; font-size: 0.7rem;">RESERVAR</button>
+                        </div>
+                    </div>
+                </div>`;
+                }).join('\n');
+                grid.querySelectorAll('[data-reservar]').forEach(b => b.addEventListener('click', () => selectServiceForBooking(b.dataset.reservar)));
+            });
+        }
+        window.aplicarServicios = aplicarServicios;
+
         // Solo se muestran los barberos activos que hacen el servicio elegido
         function servicioElegido() {
             const opt = serviceSelect.options[serviceSelect.selectedIndex];
@@ -3164,6 +3228,7 @@ fetch("secciones/servicios.html")
     .then(response => response.text())
     .then(data => {
         document.getElementById("servicios-container").innerHTML = data;
+        if (window.aplicarServicios) window.aplicarServicios();
     })
     .catch(error => {
         console.error("Error al cargar servicios:", error);
