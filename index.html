@@ -1245,6 +1245,11 @@
             font-size: 0.85rem;
         }
 
+        .social-links { display: flex; flex-direction: column; gap: 12px; }
+        .social-links a { display: inline-flex; align-items: center; gap: 12px; color: var(--text-muted); text-decoration: none; transition: color .2s; }
+        .social-links a:hover { color: var(--text-main, #fff); }
+        .social-links i { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: 50%; font-size: 1.05rem; color: var(--text-main, #fff); transition: background .2s, color .2s; }
+        .social-links a:hover i { background: #fff; color: #000; }
         .footer-title {
             font-family: var(--font-heading);
             font-size: 0.9rem;
@@ -2052,10 +2057,20 @@
                     </ul>
                 </div>
                 <div>
-<a href="https://www.instagram.com/black_chile/" target="_blank" rel="noopener noreferrer" class="instagram-link">
-    <span>Instagram</span>
-    <strong>@black_chile</strong>
-</a>                </div>
+                    <h4 class="footer-title">Síguenos</h4>
+                    <div class="social-links">
+                        <a href="https://www.instagram.com/black_chile/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de Black">
+                            <i class="fa-brands fa-instagram" aria-hidden="true"></i>
+                            <span>@black_chile</span>
+                        </a>
+                        <!-- Facebook: cuando tengamos el enlace exacto de la página "Black Chile", poner la URL y quitar este comentario.
+                        <a href="URL_DE_FACEBOOK" target="_blank" rel="noopener noreferrer" aria-label="Facebook de Black">
+                            <i class="fa-brands fa-facebook-f" aria-hidden="true"></i>
+                            <span>Black Chile</span>
+                        </a>
+                        -->
+                    </div>
+                </div>
             </div>
             <div class="footer-bottom">
                 <p>&copy; 2026 BLACK. Todos los derechos reservados.</p>
