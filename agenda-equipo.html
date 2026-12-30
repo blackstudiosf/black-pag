@@ -161,6 +161,25 @@
         #modalContacto a { border: 1px solid var(--line2); padding: 10px 14px; font-size: .8rem; text-decoration: none; }
         #modalFicha .ficha { margin-top: 0; }
         #modalContacto .sin-ig { color: var(--muted); font-size: .8rem; align-self: center; }
+        .admin-sec { background: var(--bg2); border: 1px solid var(--line); padding: 22px; margin-bottom: 22px; }
+        .admin-sec h2 { font-family: 'Syne', sans-serif; font-size: 1.05rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+        .admin-sec .nota { color: var(--muted); font-size: .85rem; margin-bottom: 16px; }
+        .admin-sec select, .admin-sec input[type="date"], .admin-sec input[type="email"], .admin-sec input[type="text"] { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 11px; font: 15px 'Inter', sans-serif; margin-bottom: 14px; }
+        .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
+        .dia-fila { border-top: 1px solid var(--line); padding: 14px 0; }
+        .dia-fila .dia-nombre { font-weight: 600; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .dia-fila .cerrado { color: var(--muted); font-weight: 400; font-size: .82rem; }
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .chip { padding: 7px 10px; font-size: .78rem; letter-spacing: 0; text-transform: none; background: transparent; color: var(--muted); border: 1px solid var(--line2); }
+        .chip[aria-pressed="true"] { background: var(--white); color: var(--bg); border-color: var(--white); }
+        .dia-fila select { max-width: 220px; margin: 0; }
+        .bloq-item, .barbero-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 12px 0; flex-wrap: wrap; }
+        .barbero-fila .campos { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(220px, 2fr) auto auto auto; gap: 10px; align-items: center; width: 100%; }
+        .barbero-fila input[type="email"] { margin: 0; }
+        .check { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--text); text-transform: none; letter-spacing: 0; margin: 0; }
+        .check input { width: 16px; height: 16px; margin: 0; accent-color: #fff; }
+        .ok-msg { color: #9be7a3; }
+        @media (max-width: 720px) { .barbero-fila .campos { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -213,6 +232,7 @@
                     <button type="button" class="ghost" id="todayBtn">Hoy</button>
                     <button type="button" class="ghost nav" id="nextBtn" aria-label="Semana siguiente">&rsaquo;</button>
                     <button type="button" class="ghost" id="reloadBtn">Actualizar</button>
+                    <button type="button" class="ghost" id="adminBtn" hidden>Administración</button>
                     <button type="button" class="ghost" id="logoutBtn">Salir</button>
                 </div>
             </div>
@@ -232,6 +252,82 @@
                     </ul>
                 </div>
             </details>
+        </section>
+
+        <section id="adminView" hidden>
+            <div class="toolbar">
+                <div>
+                    <h1>Administración</h1>
+                    <p class="lead">Lo que cambies aquí se aplica de inmediato en la página de reservas.</p>
+                </div>
+                <div class="row">
+                    <button type="button" class="ghost" id="volverBtn">Volver a la agenda</button>
+                </div>
+            </div>
+
+            <div class="admin-sec">
+                <h2>Reglas para reservar</h2>
+                <p class="nota">Cuánto antes tiene que reservar el cliente y hasta cuántos días hacia adelante puede elegir.</p>
+                <div class="admin-grid">
+                    <div>
+                        <label for="anticipacion">Anticipación mínima</label>
+                        <select id="anticipacion">
+                            <option value="0">Sin mínimo</option>
+                            <option value="30">30 minutos antes</option>
+                            <option value="60">1 hora antes</option>
+                            <option value="120">2 horas antes</option>
+                            <option value="180">3 horas antes</option>
+                            <option value="360">6 horas antes</option>
+                            <option value="720">12 horas antes</option>
+                            <option value="1440">1 día antes</option>
+                            <option value="2880">2 días antes</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="diasAdelante">Se puede reservar hasta</label>
+                        <select id="diasAdelante">
+                            <option value="7">7 días hacia adelante</option>
+                            <option value="14">14 días hacia adelante</option>
+                            <option value="30">30 días hacia adelante</option>
+                            <option value="60">60 días hacia adelante</option>
+                            <option value="90">90 días hacia adelante</option>
+                            <option value="120">120 días hacia adelante</option>
+                            <option value="180">180 días hacia adelante</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row"><button type="button" id="guardarReglas">Guardar reglas</button></div>
+                <p class="msg" id="reglasMsg" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="admin-sec">
+                <h2>Horario de la semana</h2>
+                <p class="nota">Toca las horas que se ofrecen cada día. Un día sin horas queda cerrado. "Cierra a las" evita que un servicio largo termine después del cierre.</p>
+                <div id="horarioDias"></div>
+                <div class="row"><button type="button" id="guardarHorario">Guardar horario</button></div>
+                <p class="msg" id="horarioMsg" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="admin-sec">
+                <h2>Días u horas bloqueadas</h2>
+                <p class="nota">Feriados, vacaciones o una hora puntual. Se puede bloquear todo el local o a un barbero.</p>
+                <div class="admin-grid">
+                    <div><label for="bloqFecha">Fecha</label><input type="date" id="bloqFecha"></div>
+                    <div><label for="bloqQuien">Quién</label><select id="bloqQuien"><option value="">Todo el local</option></select></div>
+                    <div><label for="bloqHora">Hora</label><select id="bloqHora"><option value="">Todo el día</option></select></div>
+                    <div><label for="bloqMotivo">Motivo (opcional)</label><input type="text" id="bloqMotivo" maxlength="120" placeholder="Ej: feriado, vacaciones"></div>
+                </div>
+                <div class="row"><button type="button" id="agregarBloqueo">Bloquear</button></div>
+                <p class="msg" id="bloqMsg" role="status" aria-live="polite"></p>
+                <div id="bloqLista"></div>
+            </div>
+
+            <div class="admin-sec">
+                <h2>Equipo y permisos</h2>
+                <p class="nota">El correo es con el que cada uno entra a esta agenda y donde le llegan sus reservas. Un barbero inactivo no aparece en la página de reservas. Un administrador ve todas las reservas y puede entrar aquí.</p>
+                <div id="equipoLista"></div>
+                <p class="msg" id="equipoMsg" role="status" aria-live="polite"></p>
+            </div>
         </section>
 
         <div class="modal" id="modal" hidden>
@@ -319,6 +415,8 @@
             session = null;
             try { sessionStorage.removeItem('black-sesion'); } catch (e) {}
             $('agendaView').hidden = true;
+            $('adminView').hidden = true;
+            $('adminBtn').hidden = true;
             $('resetView').hidden = true;
             $('loginView').hidden = false;
             $('who').textContent = '';
@@ -341,7 +439,166 @@
         }
 
         const COLORES = { 1: '#e8e8ea', 2: '#5fb3ff', 3: '#ffa94d' };
-        const HORAS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+        let HORAS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+        const NOMBRES_DIA = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+        const HORAS_ADMIN = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+        let perfil = null;
+        let admin = null;
+
+        async function rpcAuth(nombre, cuerpo) {
+            const token = await tokenVigente();
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(cuerpo || {})
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) { const e = new Error((data && data.message) || 'Error'); e.code = data && data.message; throw e; }
+            return data;
+        }
+
+        function horaTxt(h) { return `${String(h).padStart(2, '0')}:00 hrs`; }
+        function aviso(id, texto, ok) { const m = $(id); m.className = 'msg ' + (ok ? 'ok-msg' : 'error'); m.textContent = texto; }
+
+        async function prepararPerfil() {
+            try {
+                perfil = await rpcAuth('mi_perfil');
+                $('adminBtn').hidden = !(perfil && perfil.es_admin);
+                const cfg = await rpcAuth('config_publica');
+                if (cfg && cfg.horario) {
+                    const hs = Object.values(cfg.horario).flatMap(d => (d.horas || []).map(x => parseInt(x, 10)));
+                    if (hs.length) {
+                        const min = Math.min(...hs), max = Math.max(...hs);
+                        HORAS = []; for (let h = min; h <= max + 1 && h <= 23; h++) HORAS.push(h);
+                    }
+                }
+            } catch (e) { /* sin perfil: queda la agenda normal */ }
+        }
+
+        function abrirAdmin() {
+            $('agendaView').hidden = true;
+            $('adminView').hidden = false;
+            cargarAdmin();
+        }
+        function cerrarAdmin() {
+            $('adminView').hidden = true;
+            $('agendaView').hidden = false;
+            cargarAgenda();
+        }
+
+        async function cargarAdmin() {
+            try {
+                admin = await rpcAuth('admin_config');
+            } catch (e) {
+                aviso('reglasMsg', 'No tienes permiso para esta sección.', false);
+                return;
+            }
+            $('anticipacion').value = String(admin.reglas.anticipacion_min);
+            if (!$('anticipacion').value) { const o = el('option', null, `${admin.reglas.anticipacion_min} minutos antes`); o.value = admin.reglas.anticipacion_min; $('anticipacion').appendChild(o); $('anticipacion').value = String(admin.reglas.anticipacion_min); }
+            $('diasAdelante').value = String(admin.reglas.dias_adelante);
+            if (!$('diasAdelante').value) { const o = el('option', null, `${admin.reglas.dias_adelante} días hacia adelante`); o.value = admin.reglas.dias_adelante; $('diasAdelante').appendChild(o); $('diasAdelante').value = String(admin.reglas.dias_adelante); }
+            dibujarHorario();
+            const quien = $('bloqQuien');
+            quien.length = 1;
+            admin.barberos.forEach(b => { const o = el('option', null, b.nombre); o.value = b.id; quien.appendChild(o); });
+            const hora = $('bloqHora');
+            hora.length = 1;
+            HORAS_ADMIN.forEach(h => { const o = el('option', null, horaTxt(h)); o.value = horaTxt(h); hora.appendChild(o); });
+            dibujarBloqueos();
+            dibujarEquipo();
+        }
+
+        function dibujarHorario() {
+            const cont = $('horarioDias');
+            cont.textContent = '';
+            admin.horario.forEach(d => {
+                const fila = el('div', 'dia-fila');
+                fila.dataset.dia = d.dia;
+                const cab = el('div', 'dia-nombre');
+                const nombre = el('span', null, NOMBRES_DIA[d.dia]);
+                const estado = el('span', 'cerrado', d.horas.length ? '' : 'Cerrado');
+                nombre.appendChild(document.createTextNode(' ')); nombre.appendChild(estado);
+                cab.appendChild(nombre);
+                const cierre = document.createElement('select');
+                cierre.setAttribute('aria-label', `Hora de cierre del ${NOMBRES_DIA[d.dia]}`);
+                const sin = el('option', null, 'Cierra: sin límite'); sin.value = ''; cierre.appendChild(sin);
+                for (let h = 12; h <= 23; h++) { const o = el('option', null, `Cierra a las ${h}:00`); o.value = String(h * 60); cierre.appendChild(o); }
+                cierre.value = d.cierre_min == null ? '' : String(d.cierre_min);
+                cab.appendChild(cierre);
+                fila.appendChild(cab);
+                const chips = el('div', 'chips');
+                const todas = [...new Set([...HORAS_ADMIN.map(horaTxt), ...d.horas])].sort((a, b) => a.localeCompare(b));
+                todas.forEach(h => {
+                    const c = el('button', 'chip', h.replace(' hrs', ''));
+                    c.type = 'button';
+                    c.dataset.hora = h;
+                    c.setAttribute('aria-pressed', String(d.horas.includes(h)));
+                    c.addEventListener('click', () => {
+                        c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true'));
+                        estado.textContent = fila.querySelector('.chip[aria-pressed="true"]') ? '' : 'Cerrado';
+                    });
+                    chips.appendChild(c);
+                });
+                fila.appendChild(chips);
+                cont.appendChild(fila);
+            });
+        }
+
+        function dibujarBloqueos() {
+            const lista = $('bloqLista');
+            lista.textContent = '';
+            if (!admin.bloqueos.length) { lista.appendChild(el('p', 'nota', 'No hay días ni horas bloqueadas desde hoy.')); return; }
+            const nombres = Object.fromEntries(admin.barberos.map(b => [b.id, b.nombre]));
+            admin.bloqueos.forEach(b => {
+                const item = el('div', 'bloq-item');
+                const txt = `${fechaLarga(b.fecha)} · ${b.hora ? b.hora : 'todo el día'} · ${b.barbero_id ? nombres[b.barbero_id] : 'todo el local'}${b.motivo ? ' · ' + b.motivo : ''}`;
+                item.appendChild(el('span', null, txt));
+                const quitar = el('button', 'ghost', 'Quitar');
+                quitar.type = 'button';
+                quitar.addEventListener('click', async () => {
+                    quitar.disabled = true;
+                    try { await rpcAuth('admin_borrar_bloqueo', { p_id: b.id }); admin.bloqueos = admin.bloqueos.filter(x => x.id !== b.id); dibujarBloqueos(); aviso('bloqMsg', 'Bloqueo quitado.', true); }
+                    catch (e) { quitar.disabled = false; aviso('bloqMsg', 'No se pudo quitar. Intenta de nuevo.', false); }
+                });
+                item.appendChild(quitar);
+                lista.appendChild(item);
+            });
+        }
+
+        function dibujarEquipo() {
+            const lista = $('equipoLista');
+            lista.textContent = '';
+            admin.barberos.forEach(b => {
+                const fila = el('div', 'barbero-fila');
+                const campos = el('div', 'campos');
+                campos.appendChild(el('strong', null, b.nombre));
+                const correo = document.createElement('input');
+                correo.type = 'email'; correo.value = b.email || ''; correo.placeholder = 'correo@ejemplo.com';
+                correo.setAttribute('aria-label', `Correo de ${b.nombre}`);
+                campos.appendChild(correo);
+                const mkCheck = (texto, valor, bloqueado) => {
+                    const l = el('label', 'check'); const i = document.createElement('input'); i.type = 'checkbox'; i.checked = !!valor; i.disabled = !!bloqueado;
+                    l.appendChild(i); l.appendChild(document.createTextNode(texto)); campos.appendChild(l); return i;
+                };
+                const yo = b.id === admin.yo;
+                const activo = mkCheck('Activo', b.activo, yo);
+                const esAdmin = mkCheck('Administrador', b.es_admin, yo);
+                const guardar = el('button', 'ghost', 'Guardar');
+                guardar.type = 'button';
+                guardar.addEventListener('click', async () => {
+                    guardar.disabled = true;
+                    try {
+                        await rpcAuth('admin_guardar_barbero', { p_id: b.id, p_email: correo.value.trim(), p_activo: activo.checked, p_es_admin: esAdmin.checked });
+                        aviso('equipoMsg', `Guardado: ${b.nombre}.`, true);
+                    } catch (e) {
+                        aviso('equipoMsg', e.code === 'CORREO_INVALIDO' ? 'Revisa el correo, parece que tiene un error.' : e.code === 'NO_PUEDES_QUITARTE' ? 'No puedes quitarte a ti mismo como administrador.' : 'No se pudo guardar. Intenta de nuevo.', false);
+                    } finally { guardar.disabled = false; }
+                });
+                campos.appendChild(guardar);
+                fila.appendChild(campos);
+                lista.appendChild(fila);
+            });
+        }
         let semana = lunesDe(new Date());
         let fichas = {};
 
@@ -537,10 +794,12 @@
             }
         }
 
-        function mostrarAgenda() {
+        async function mostrarAgenda() {
             $('loginView').hidden = true;
+            $('adminView').hidden = true;
             $('agendaView').hidden = false;
             $('who').textContent = session.email || '';
+            await prepararPerfil();
             cargarAgenda();
         }
 
@@ -636,6 +895,43 @@
         });
 
         $('reloadBtn').addEventListener('click', cargarAgenda);
+        $('adminBtn').addEventListener('click', abrirAdmin);
+        $('volverBtn').addEventListener('click', cerrarAdmin);
+        $('guardarReglas').addEventListener('click', async () => {
+            $('guardarReglas').disabled = true;
+            try {
+                await rpcAuth('admin_guardar_reglas', { p_anticipacion: Number($('anticipacion').value), p_dias: Number($('diasAdelante').value) });
+                aviso('reglasMsg', 'Reglas guardadas.', true);
+            } catch (e) { aviso('reglasMsg', 'No se pudieron guardar. Intenta de nuevo.', false); }
+            finally { $('guardarReglas').disabled = false; }
+        });
+        $('guardarHorario').addEventListener('click', async () => {
+            $('guardarHorario').disabled = true;
+            try {
+                for (const fila of document.querySelectorAll('#horarioDias .dia-fila')) {
+                    const horas = [...fila.querySelectorAll('.chip[aria-pressed="true"]')].map(c => c.dataset.hora);
+                    const cierre = fila.querySelector('select').value;
+                    await rpcAuth('admin_guardar_dia', { p_dia: Number(fila.dataset.dia), p_horas: horas, p_cierre: cierre === '' ? null : Number(cierre) });
+                }
+                aviso('horarioMsg', 'Horario guardado. Ya se ve así en la página de reservas.', true);
+            } catch (e) { aviso('horarioMsg', 'No se pudo guardar el horario. Intenta de nuevo.', false); }
+            finally { $('guardarHorario').disabled = false; }
+        });
+        $('agregarBloqueo').addEventListener('click', async () => {
+            const fecha = $('bloqFecha').value;
+            if (!fecha) { aviso('bloqMsg', 'Elige la fecha que quieres bloquear.', false); return; }
+            $('agregarBloqueo').disabled = true;
+            try {
+                const quien = $('bloqQuien').value, hora = $('bloqHora').value, motivo = $('bloqMotivo').value.trim();
+                const id = await rpcAuth('admin_agregar_bloqueo', { p_barbero: quien ? Number(quien) : null, p_fecha: fecha, p_hora: hora, p_motivo: motivo });
+                admin.bloqueos.push({ id, fecha, hora: hora || null, barbero_id: quien ? Number(quien) : null, motivo: motivo || null });
+                admin.bloqueos.sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
+                dibujarBloqueos();
+                $('bloqMotivo').value = '';
+                aviso('bloqMsg', 'Bloqueado. Las reservas que ya existan en ese horario se mantienen.', true);
+            } catch (e) { aviso('bloqMsg', 'No se pudo bloquear. Intenta de nuevo.', false); }
+            finally { $('agregarBloqueo').disabled = false; }
+        });
         $('prevBtn').addEventListener('click', () => { semana = masDias(semana, -7); cargarAgenda(); });
         $('nextBtn').addEventListener('click', () => { semana = masDias(semana, 7); cargarAgenda(); });
         $('todayBtn').addEventListener('click', () => { semana = lunesDe(new Date()); cargarAgenda(); });
