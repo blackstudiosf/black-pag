@@ -2602,12 +2602,8 @@
             try {
                 CONFIG = await rpc('config_publica', {});
                 if (CONFIG && Array.isArray(CONFIG.barberos)) {
-                    const activos = new Set(CONFIG.barberos.map(b => b.id));
                     CONFIG.barberos.forEach(b => { barberNames[b.id] = b.nombre; });
-                    document.querySelectorAll('.barber-option').forEach(btn => {
-                        btn.hidden = !activos.has(Number(btn.dataset.barbero));
-                    });
-                    if (selectedBarber && !activos.has(selectedBarber)) selectedBarber = null;
+                    filtrarBarberos();
                 }
             } catch (e) {
                 console.error('No se pudo leer la configuración de reservas', e);
@@ -2727,7 +2723,26 @@
             igInput.required = !noIg.checked;
             if (noIg.checked) igInput.value = '';
         });
-        serviceSelect.addEventListener('change', () => refreshTakenSlots());
+        // Solo se muestran los barberos activos que hacen el servicio elegido
+        function servicioElegido() {
+            const opt = serviceSelect.options[serviceSelect.selectedIndex];
+            return opt && opt.value ? spSplit(opt.text).name : null;
+        }
+        function filtrarBarberos() {
+            if (!CONFIG || !Array.isArray(CONFIG.barberos)) return;
+            const servicio = servicioElegido();
+            const visibles = new Set(CONFIG.barberos
+                .filter(b => !servicio || !Array.isArray(b.servicios) || b.servicios.includes(servicio))
+                .map(b => b.id));
+            document.querySelectorAll('.barber-option').forEach(btn => {
+                btn.hidden = !visibles.has(Number(btn.dataset.barbero));
+            });
+            if (selectedBarber && !visibles.has(selectedBarber)) {
+                selectedBarber = null;
+                document.querySelectorAll('.barber-option').forEach(b => b.setAttribute('aria-checked', 'false'));
+            }
+        }
+        serviceSelect.addEventListener('change', () => { filtrarBarberos(); refreshTakenSlots(); });
 
         async function refreshTakenSlots() {
             const grid = document.getElementById('timeGrid');
@@ -2879,6 +2894,9 @@
                 } else if (e.code === 'HORA_INVALIDA') {
                     showBookingResult('error', 'Esa hora ya no está disponible. Elige otra, por favor.');
                     refreshTakenSlots();
+                } else if (e.code === 'SERVICIO_NO_DISPONIBLE' || e.code === 'SERVICIO_INVALIDO') {
+                    showBookingResult('error', 'Esa persona no hace este servicio. Elige a otra, por favor.');
+                    filtrarBarberos();
                 } else if (e.code === 'INSTAGRAM_INVALIDO') {
                     showBookingResult('error', 'Revisa tu usuario de Instagram, o marca "No tengo Instagram".');
                     refreshTakenSlots();
