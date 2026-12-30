@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>BLACK — Tu hora</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #080808; --bg2: #111111; --line: #222222; --line2: #444444; --text: #f5f5f7; --muted: #8a8a8a; --white: #ffffff; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); font: 15px/1.6 'Inter', sans-serif; min-height: 100vh; }
+        header { display: flex; justify-content: center; padding: 26px 5vw; border-bottom: 1px solid var(--line); }
+        header img { height: 24px; display: block; }
+        main { width: 90%; max-width: 560px; margin: 40px auto 80px; }
+        h1 { font-family: 'Syne', sans-serif; font-size: 1.6rem; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 10px; }
+        h2 { font-family: 'Syne', sans-serif; font-size: 0.95rem; letter-spacing: 2px; text-transform: uppercase; margin: 6px 0 12px; }
+        .sub { color: #cfcfd2; margin-bottom: 22px; }
+        .caja { background: var(--bg2); border: 1px solid var(--line); padding: 20px; margin-bottom: 18px; }
+        .fila { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+        .fila:last-child { border-bottom: 0; }
+        .fila span:first-child { color: var(--muted); font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase; }
+        .fila span:last-child { font-weight: 600; text-align: right; }
+        .btn { display: inline-block; width: 100%; text-align: center; background: var(--white); color: #111; border: 1px solid var(--white); padding: 15px 20px; font: 700 0.82rem 'Inter', sans-serif; letter-spacing: 2px; text-transform: uppercase; text-decoration: none; cursor: pointer; margin-top: 10px; }
+        .btn.sec { background: transparent; color: var(--white); }
+        .btn:disabled { opacity: 0.5; cursor: default; }
+        .dias, .horas { display: grid; gap: 8px; }
+        .dias { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); margin-bottom: 16px; }
+        .horas { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+        .dias button, .horas button { background: transparent; color: var(--text); border: 1px solid var(--line2); padding: 10px 4px; font: 500 0.88rem 'Inter', sans-serif; cursor: pointer; }
+        .dias button.sel, .horas button.sel { background: var(--white); color: #111; border-color: var(--white); }
+        .horas button:disabled { opacity: 0.3; text-decoration: line-through; cursor: default; }
+        .nota { color: var(--muted); font-size: 0.85rem; margin-top: 10px; }
+        .msg { margin-top: 12px; min-height: 1.4em; color: #ff9b9b; }
+        .ok { color: #b8e6b8; }
+    </style>
+</head>
+<body>
+    <header><a href="index.html" aria-label="Ir a la página de Black"><img src="imagenes/logo-black.svg" alt="BLACK"></a></header>
+    <main>
+        <p class="sub" id="cargando">Cargando…</p>
+
+        <section id="vista" hidden>
+            <h1 id="titulo">Tu hora</h1>
+            <p class="sub" id="intro"></p>
+            <div class="caja" id="detalle"></div>
+            <div id="acciones">
+                <button class="btn" type="button" id="btnCambiar">Cambiar hora</button>
+                <button class="btn sec" type="button" id="btnCancelar">Cancelar hora</button>
+                <p class="nota" id="plazo"></p>
+            </div>
+
+            <div class="caja" id="cambio" hidden>
+                <h2>Elige el nuevo día</h2>
+                <div class="dias" id="dias"></div>
+                <h2>Elige la nueva hora</h2>
+                <div class="horas" id="horas"><p class="nota">Elige un día para ver las horas.</p></div>
+                <button class="btn" type="button" id="confirmarCambio" disabled>Confirmar cambio</button>
+                <button class="btn sec" type="button" id="volverCambio">Volver</button>
+            </div>
+
+            <div class="caja" id="cancelar" hidden>
+                <h2>¿Cancelar tu hora?</h2>
+                <p class="sub" id="cancelarTexto"></p>
+                <button class="btn" type="button" id="confirmarCancelar">Sí, cancelar mi hora</button>
+                <button class="btn sec" type="button" id="volverCancelar">No, mantener mi hora</button>
+            </div>
+            <p class="msg" id="msg" role="status" aria-live="polite"></p>
+            <a class="btn sec" href="index.html#reservas" id="reservarOtra" hidden>Reservar otra hora</a>
+        </section>
+    </main>
+    <script>
+        const SUPABASE_URL = 'https://vsabpmxrmrfybadkwflm.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZzYWJwbXhybXJmeWJhZGt3ZmxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzMDczNzAsImV4cCI6MjEwMzg4MzM3MH0.-391X8ZOkEqKOFnGE03G-fck8LmBUZ0ME5ZCRWcfAME';
+        const $ = (id) => document.getElementById(id);
+        const q = new URLSearchParams(location.search);
+        const token = q.get('t') || '';
+        const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+        const DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+        const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        let datos = null, nuevaFecha = null, nuevaHora = null;
+
+        async function rpc(nombre, cuerpo) {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` },
+                body: JSON.stringify(cuerpo)
+            });
+            const txt = await res.text();
+            const data = txt ? JSON.parse(txt) : null;
+            if (!res.ok) { const e = new Error((data && data.message) || 'error'); e.code = data && data.message; throw e; }
+            return data;
+        }
+        const fechaDe = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+        const isoDe = (f) => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+        const fechaLarga = (iso) => { const f = fechaDe(iso); return `${DIAS_L[f.getDay()]} ${f.getDate()} de ${MESES[f.getMonth()]}`; };
+        const plazoTxt = (min) => min % 60 === 0 ? `${min / 60} ${min === 60 ? 'hora' : 'horas'}` : `${min} minutos`;
+        function msg(t, ok) { $('msg').className = 'msg' + (ok ? ' ok' : ''); $('msg').textContent = t; }
+
+        function dibujarDetalle() {
+            const d = $('detalle');
+            d.textContent = '';
+            [['Servicio', datos.servicio], ['Cuándo', `${fechaLarga(datos.fecha)}, ${datos.hora}`], ['Con', datos.barbero], ['Dónde', 'Chacabuco 296, San Fernando']].forEach(([k, v]) => {
+                const f = document.createElement('div'); f.className = 'fila';
+                const a = document.createElement('span'); a.textContent = k;
+                const b = document.createElement('span'); b.textContent = v || '';
+                f.append(a, b); d.appendChild(f);
+            });
+        }
+
+        function mostrar(parte) {
+            $('acciones').hidden = parte !== 'acciones';
+            $('cambio').hidden = parte !== 'cambio';
+            $('cancelar').hidden = parte !== 'cancelar';
+            if (parte) msg('');
+        }
+
+        async function iniciar() {
+            if (!/^[0-9a-f-]{36}$/i.test(token)) { $('cargando').textContent = 'Este enlace no es válido.'; return; }
+            try { datos = await rpc('reserva_ver', { p_token: token }); }
+            catch (e) { $('cargando').textContent = 'No pudimos cargar tu hora. Intenta de nuevo en un rato.'; return; }
+            if (!datos) { $('cargando').textContent = 'No encontramos esta hora. Si crees que es un error, escríbenos por WhatsApp al +56 9 6808 2885.'; return; }
+            $('cargando').hidden = true;
+            $('vista').hidden = false;
+            dibujarDetalle();
+            if (datos.estado === 'cancelada') {
+                $('titulo').textContent = 'Hora cancelada';
+                $('intro').textContent = 'Esta hora ya está cancelada.';
+                mostrar(null); $('acciones').hidden = true; $('reservarOtra').hidden = false; return;
+            }
+            if (datos.estado === 'pasada') {
+                $('intro').textContent = 'Esta hora ya pasó.';
+                mostrar(null); $('acciones').hidden = true; $('reservarOtra').hidden = false; return;
+            }
+            $('intro').textContent = `Hola ${datos.nombre || ''}, esta es tu próxima hora en Black.`;
+            $('plazo').textContent = `Puedes cambiar o cancelar tu hora hasta ${plazoTxt(datos.limite_min)} antes.`;
+            $('cancelarTexto').textContent = `Tu hora del ${fechaLarga(datos.fecha)} a las ${datos.hora} queda libre para otro cliente.`;
+            if (!datos.puede_modificar) {
+                $('btnCambiar').disabled = true; $('btnCancelar').disabled = true;
+                $('plazo').textContent = `Ya falta menos de ${plazoTxt(datos.limite_min)} para tu hora. Si no puedes venir, avísanos por WhatsApp al +56 9 6808 2885.`;
+                return;
+            }
+            mostrar('acciones');
+            if (q.get('a') === 'cancelar') mostrar('cancelar');
+            if (q.get('a') === 'cambiar') abrirCambio();
+        }
+
+        function abrirCambio() {
+            mostrar('cambio');
+            const cont = $('dias');
+            cont.textContent = '';
+            const hoy = fechaDe(datos.hoy);
+            for (let i = 0; i <= datos.dias_adelante; i++) {
+                const f = new Date(hoy); f.setDate(hoy.getDate() + i);
+                const iso = isoDe(f);
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = `${DIAS[f.getDay()]} ${f.getDate()}`;
+                b.addEventListener('click', () => {
+                    cont.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+                    cargarHoras(iso);
+                });
+                cont.appendChild(b);
+            }
+        }
+
+        async function cargarHoras(iso) {
+            nuevaFecha = iso; nuevaHora = null; $('confirmarCambio').disabled = true;
+            const cont = $('horas');
+            cont.innerHTML = '<p class="nota">Cargando…</p>';
+            let filas = [];
+            try { filas = await rpc('reserva_horas', { p_token: token, p_fecha: iso }) || []; }
+            catch (e) { cont.innerHTML = '<p class="nota">No se pudieron cargar las horas.</p>'; return; }
+            cont.textContent = '';
+            const libres = filas.filter(f => f.libre && !(iso === datos.fecha && f.hora === datos.hora));
+            if (!libres.length) { cont.innerHTML = '<p class="nota">Ese día no quedan horas libres.</p>'; return; }
+            filas.forEach(f => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = f.hora;
+                b.disabled = !f.libre || (iso === datos.fecha && f.hora === datos.hora);
+                b.addEventListener('click', () => {
+                    nuevaHora = f.hora;
+                    cont.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+                    $('confirmarCambio').disabled = false;
+                });
+                cont.appendChild(b);
+            });
+        }
+
+        $('btnCambiar').addEventListener('click', abrirCambio);
+        $('btnCancelar').addEventListener('click', () => mostrar('cancelar'));
+        $('volverCambio').addEventListener('click', () => mostrar('acciones'));
+        $('volverCancelar').addEventListener('click', () => mostrar('acciones'));
+
+        $('confirmarCambio').addEventListener('click', async () => {
+            if (!nuevaFecha || !nuevaHora) return;
+            $('confirmarCambio').disabled = true;
+            try {
+                await rpc('reserva_cambiar', { p_token: token, p_fecha: nuevaFecha, p_hora: nuevaHora });
+                datos.fecha = nuevaFecha; datos.hora = nuevaHora;
+                dibujarDetalle();
+                $('titulo').textContent = 'Hora cambiada';
+                $('intro').textContent = `Listo, tu nueva hora es el ${fechaLarga(nuevaFecha)} a las ${nuevaHora}. Te llegará un recordatorio antes.`;
+                $('cancelarTexto').textContent = `Tu hora del ${fechaLarga(nuevaFecha)} a las ${nuevaHora} queda libre para otro cliente.`;
+                mostrar('acciones');
+                msg('Cambio guardado.', true);
+            } catch (e) {
+                const t = { HORA_OCUPADA: 'Esa hora se acaba de ocupar. Elige otra.', FUERA_DE_PLAZO: 'Ya no se puede cambiar esta hora por aquí. Escríbenos por WhatsApp.', HORA_INVALIDA: 'Esa hora no está disponible. Elige otra.' }[e.code];
+                msg(t || 'No se pudo cambiar. Intenta de nuevo.');
+                if (nuevaFecha) cargarHoras(nuevaFecha);
+            }
+        });
+
+        $('confirmarCancelar').addEventListener('click', async () => {
+            $('confirmarCancelar').disabled = true;
+            try {
+                await rpc('reserva_cancelar', { p_token: token });
+                $('titulo').textContent = 'Hora cancelada';
+                $('intro').textContent = 'Tu hora quedó cancelada y ya está libre para otro cliente. Gracias por avisar.';
+                mostrar(null); $('acciones').hidden = true; $('reservarOtra').hidden = false;
+                msg('');
+            } catch (e) {
+                const t = { FUERA_DE_PLAZO: 'Ya no se puede cancelar por aquí. Escríbenos por WhatsApp al +56 9 6808 2885.', YA_CANCELADA: 'Esta hora ya estaba cancelada.' }[e.code];
+                msg(t || 'No se pudo cancelar. Intenta de nuevo.');
+                $('confirmarCancelar').disabled = false;
+            }
+        });
+
+        iniciar();
+    </script>
+</body>
+</html>
