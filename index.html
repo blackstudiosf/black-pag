@@ -1387,6 +1387,7 @@
             width: 100%;
             max-width: 400px;
             height: 100vh;
+            height: 100dvh;
             background-color: var(--bg-secondary);
             border-left: 1px solid var(--border-color);
             z-index: 2000;
@@ -1472,7 +1473,20 @@
         .cart-qty span { min-width: 22px; text-align: center; font-size: .9rem; }
         .cart-remove { background: none; border: 0; color: #ff6b6b; cursor: pointer; font-size: .85rem; padding: 8px; }
         .cart-sub { font-size: .85rem; font-weight: 600; white-space: nowrap; }
-        .cart-paso[hidden] { display: none !important; }
+        .cart-paso[hidden], .cart-drawer [hidden] { display: none !important; }
+        .cart-drawer { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+        .cart-items, .cart-checkout { min-height: 0; }
+        .cart-footer { flex-shrink: 0; }
+        .cart-retiro { display: flex; gap: 10px; align-items: flex-start; font-size: .8rem; color: var(--text-muted); line-height: 1.45; margin: -6px 0 16px; }
+        .cart-retiro i { color: var(--text-main); margin-top: 2px; }
+        .cart-retiro b { color: var(--text-main); font-weight: 600; }
+        .cart-retiro[hidden] { display: none !important; }
+        @media (max-width: 600px) {
+            .cart-drawer { padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px)); }
+            .cart-header { padding-bottom: 14px; margin-bottom: 14px; }
+            .cart-footer { padding-top: 14px; margin-top: 12px; }
+            .cart-total { margin-bottom: 12px; }
+        }
         .cart-checkout { flex: 1; overflow-y: auto; }
         .cart-checkout .form-group { margin-bottom: 12px; }
         .cart-checkout textarea.form-control { resize: vertical; min-height: 64px; }
@@ -1768,8 +1782,9 @@
                 <span>TOTAL:</span>
                 <span id="cartTotalSum">$0</span>
             </div>
+            <p class="cart-retiro" id="cartRetiro"><i class="fa-solid fa-store" aria-hidden="true"></i><span><b>Retiro y pago en el local</b><br>Chacabuco 296, San Fernando. Pagas al retirar con efectivo, débito, crédito o transferencia.</span></p>
             <p class="cart-aviso-pago" id="cartAvisoPago" hidden>Pagas al retirar en el local.</p>
-            <button type="button" class="btn btn-primary" style="width: 100%;" id="cartContinuar" disabled>FINALIZAR COMPRA</button>
+            <button type="button" class="btn btn-primary" style="width: 100%;" id="cartContinuar" disabled>RETIRAR Y PAGAR EN EL LOCAL</button>
             <button type="button" class="btn btn-primary" style="width: 100%;" id="cartConfirmar" hidden>CONFIRMAR PEDIDO</button>
             <button type="button" class="cart-link" id="cartVolver" hidden>Volver al carrito</button>
         </div>
@@ -3181,6 +3196,7 @@
             cartCount.textContent = cart.reduce((s, i) => s + i.qty, 0);
             document.getElementById('cartTotalSum').textContent = dinero(totalCarrito());
             cartContinuar.disabled = cart.length === 0;
+            if (cartCheckout.hidden) document.getElementById('cartRetiro').hidden = cart.length === 0;
             if (cart.length === 0) {
                 cartItemsContainer.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 40px;">El carrito está vacío.</p>';
                 mostrarPaso('carrito');
@@ -3217,6 +3233,7 @@
             cartConfirmar.hidden = !pedido;
             cartVolver.hidden = !pedido;
             document.getElementById('cartAvisoPago').hidden = !pedido;
+            document.getElementById('cartRetiro').hidden = pedido || cart.length === 0;
             document.querySelector('#cartDrawer .cart-title').textContent = pedido ? 'TU PEDIDO' : 'TU CARRITO';
             if (pedido) {
                 const n = cart.reduce((s, i) => s + i.qty, 0);
