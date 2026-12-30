@@ -160,6 +160,7 @@
         #modalContacto { margin-bottom: 18px; }
         #modalContacto a { border: 1px solid var(--line2); padding: 10px 14px; font-size: .8rem; text-decoration: none; }
         #modalFicha .ficha { margin-top: 0; }
+        #modalContacto .sin-ig { color: var(--muted); font-size: .8rem; align-self: center; }
     </style>
 </head>
 <body>
@@ -424,7 +425,7 @@
         }
 
         function abrirReserva(r) {
-            $('modalCuando').textContent = `${fechaLarga(r.fecha)} · ${r.hora}`;
+            $('modalCuando').textContent = `${fechaLarga(r.fecha)} · ${r.hora} · ${r.duracion_min || 60} min`;
             $('modalTitulo').textContent = r.cliente_nombre;
             $('modalServicio').textContent = `${r.servicio} · con ${BARBEROS[r.barbero_id] || ''}`;
             const contacto = $('modalContacto');
@@ -440,6 +441,15 @@
                 wa.target = '_blank';
                 wa.rel = 'noopener';
                 contacto.appendChild(wa);
+            }
+            if (r.cliente_instagram && r.cliente_instagram !== 'Sin Instagram' && /^[A-Za-z0-9._]{1,30}$/.test(r.cliente_instagram)) {
+                const ig = el('a', null, '@' + r.cliente_instagram);
+                ig.href = 'https://www.instagram.com/' + r.cliente_instagram + '/';
+                ig.target = '_blank';
+                ig.rel = 'noopener';
+                contacto.appendChild(ig);
+            } else if (r.cliente_instagram === 'Sin Instagram') {
+                contacto.appendChild(el('span', 'sin-ig', 'Sin Instagram'));
             }
             if (r.cliente_email) {
                 const mail = el('a', null, r.cliente_email);
@@ -514,7 +524,7 @@
                 : `${semana.getDate()} de ${MESES[semana.getMonth()]} al ${fin.getDate()} de ${MESES[fin.getMonth()]} de ${fin.getFullYear()}`;
             try {
                 const token = await tokenVigente();
-                const url = `${SUPABASE_URL}/rest/v1/reservas_web?select=id,fecha,hora,servicio,barbero_id,cliente_nombre,cliente_telefono,cliente_email&fecha=gte.${iso(semana)}&fecha=lte.${iso(fin)}&order=fecha.asc,hora.asc`;
+                const url = `${SUPABASE_URL}/rest/v1/reservas_web?select=id,fecha,hora,servicio,barbero_id,cliente_nombre,cliente_telefono,cliente_email,cliente_instagram,duracion_min&fecha=gte.${iso(semana)}&fecha=lte.${iso(fin)}&order=fecha.asc,hora.asc`;
                 const res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}` } });
                 if (!res.ok) throw new Error('No se pudo leer la agenda');
                 const filas = await res.json();

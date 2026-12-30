@@ -619,6 +619,8 @@
             color: var(--bg-primary);
         }
 
+        .no-ig { display: flex !important; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.8rem; letter-spacing: 0 !important; text-transform: none !important; cursor: pointer; }
+        .no-ig input { width: 16px; height: 16px; accent-color: #fff; }
         .booking-result {
             margin-top: 15px;
             font-size: 0.9rem;
@@ -1600,6 +1602,7 @@
                             <option value="Corte Femenino + Peinado ($25.000)">Corte Femenino + Peinado — $25.000</option>
                             <option value="Corte + Barba ($27.000)">Corte + Barba — $27.000</option>
                             <option value="Corte + Limpieza Facial ($27.000)">Corte + Limpieza Facial — $27.000</option>
+                            <option value="Corte + Barba + Limpieza Facial ($36.000)">Corte + Barba + Limpieza Facial — $36.000</option>
                             <option value="Mechas y Color Global (Masculino) ($90.000)">Mechas y Color Global (Masculino) — $90.000</option>
                             <option value="Rizos Permanentes ($75.000)">Rizos Permanentes — $75.000</option>
                         </select>
@@ -1668,6 +1671,11 @@
                             <div class="form-group">
                                 <label>Teléfono</label>
                                 <input type="tel" class="form-control" id="clientPhone" placeholder="+56 9 ..." required>
+                            </div>
+                            <div class="form-group">
+                                <label for="clientInstagram">Instagram</label>
+                                <input type="text" class="form-control" id="clientInstagram" placeholder="@tuusuario" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="31" required>
+                                <label class="no-ig"><input type="checkbox" id="noInstagram"> No tengo Instagram</label>
                             </div>
                             <div class="form-group">
                                 <label>Correo</label>
@@ -2148,8 +2156,9 @@
             'Corte Clásico': ['30 min', 'Barbería y corte'],
             'Solo Fade': ['30 min', 'Barbería y corte'],
             'Corte Femenino + Peinado': ['60 min', 'Barbería y corte'],
-            'Corte + Barba': ['60 min', 'Barbería y corte'],
-            'Corte + Limpieza Facial': ['60 min', 'Barbería y corte'],
+            'Corte + Barba': ['90 min', 'Barbería y corte'],
+            'Corte + Limpieza Facial': ['90 min', 'Barbería y corte'],
+            'Corte + Barba + Limpieza Facial': ['90 min', 'Barbería y corte'],
             'Mechas y Color Global (Masculino)': ['120 min', 'Color y tratamientos'],
             'Rizos Permanentes': ['90 min', 'Color y tratamientos']
         };
@@ -2396,13 +2405,29 @@
             return data;
         }
 
+        function duracionServicio() {
+            const opt = serviceSelect.options[serviceSelect.selectedIndex];
+            if (!opt || !opt.value) return 60;
+            const det = serviceDetails[spSplit(opt.text).name];
+            return det ? (parseInt(det[0], 10) || 60) : 60;
+        }
+
+        const igInput = document.getElementById('clientInstagram');
+        const noIg = document.getElementById('noInstagram');
+        noIg.addEventListener('change', () => {
+            igInput.disabled = noIg.checked;
+            igInput.required = !noIg.checked;
+            if (noIg.checked) igInput.value = '';
+        });
+        serviceSelect.addEventListener('change', () => refreshTakenSlots());
+
         async function refreshTakenSlots() {
             const slots = document.querySelectorAll('#timeGrid .time-slot');
             slots.forEach(s => s.classList.remove('taken'));
             if (!selectedBarber || !selectedISO) return;
             try {
-                const taken = await rpc('horas_ocupadas', { p_barbero: selectedBarber, p_fecha: selectedISO }) || [];
-                const set = new Set(taken.map(t => typeof t === 'string' ? t : t.horas_ocupadas));
+                const taken = await rpc('horas_ocupadas_dur', { p_barbero: selectedBarber, p_fecha: selectedISO, p_duracion: duracionServicio() }) || [];
+                const set = new Set(taken.map(t => typeof t === 'string' ? t : t.horas_ocupadas_dur));
                 slots.forEach(s => {
                     const hora = s.textContent.trim();
                     if (set.has(hora)) {
@@ -2429,6 +2454,7 @@
             const name = document.getElementById('clientName').value.trim();
             const phone = document.getElementById('clientPhone').value.trim();
             const email = document.getElementById('clientEmail').value.trim();
+            const instagram = noIg.checked ? 'Sin Instagram' : igInput.value.trim().replace(/^@+/, '');
             const button = document.getElementById('bookingSubmit');
 
             if (!service) {
@@ -2448,18 +2474,25 @@
                 showBookingResult('error', 'Elige una hora disponible.');
                 return;
             }
+            if (instagram !== 'Sin Instagram' && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) {
+                showBookingResult('error', 'Escribe tu usuario de Instagram, o marca "No tengo Instagram".');
+                igInput.focus();
+                return;
+            }
 
             button.disabled = true;
             button.textContent = 'GUARDANDO TU RESERVA...';
             try {
-                const id = await rpc('crear_reserva', {
+                const id = await rpc('crear_reserva_ig', {
                     p_servicio: service,
                     p_barbero: selectedBarber,
                     p_fecha: selectedISO,
                     p_hora: selectedTime,
                     p_nombre: name,
                     p_telefono: phone,
-                    p_email: email
+                    p_email: email,
+                    p_instagram: instagram,
+                    p_duracion: duracionServicio()
                 });
                 fetch(`${SUPABASE_URL}/functions/v1/aviso-reserva`, {
                     method: 'POST',
@@ -2472,12 +2505,17 @@
                 }).catch(() => {});
                 showBookingResult('ok', `¡Reserva confirmada! ${service} con ${barberNames[selectedBarber]} el ${selectedDate} a las ${selectedTime}. Te esperamos, ${name}.`);
                 document.getElementById('bookingForm').reset();
+                igInput.disabled = false;
+                igInput.required = true;
                 selectedTime = null;
                 document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
                 refreshTakenSlots();
             } catch (e) {
                 if (e.code === 'HORA_OCUPADA') {
-                    showBookingResult('error', 'Esa hora se acaba de tomar. Elige otra, por favor.');
+                    showBookingResult('error', 'Esa hora ya no alcanza para este servicio. Elige otra, por favor.');
+                    refreshTakenSlots();
+                } else if (e.code === 'INSTAGRAM_INVALIDO') {
+                    showBookingResult('error', 'Revisa tu usuario de Instagram, o marca "No tengo Instagram".');
                     refreshTakenSlots();
                 } else {
                     showBookingResult('error', 'No pudimos guardar tu reserva. Inténtalo de nuevo o escríbenos por WhatsApp.');
