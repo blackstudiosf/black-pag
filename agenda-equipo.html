@@ -203,6 +203,16 @@
         .caja-tabla td.m { text-align: right; white-space: nowrap; }
         .caja-tabla .pend { color: #ffb86b; }
         .caja-wrap { overflow-x: auto; }
+        .pedido { border: 1px solid var(--line); background: var(--bg2); padding: 16px; margin-top: 12px; }
+        .pedido .cab { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+        .pedido .cab b { font-size: 1.02rem; }
+        .pedido .det { color: var(--muted); font-size: .85rem; margin-top: 4px; }
+        .pedido ul { margin: 10px 0 0; padding-left: 18px; font-size: .9rem; }
+        .pedido .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .pedido .acciones button { padding: 9px 12px; font-size: .75rem; }
+        .pedido .estado { font-size: .72rem; letter-spacing: 2px; text-transform: uppercase; color: #ffb86b; }
+        .pedido .estado.entregado { color: #9be7a3; }
+        .pedido .estado.cancelado { color: var(--muted); }
         @media print { header, .toolbar .row, #agendaView, #adminView, .modal { display: none !important; } body { background: #fff; color: #000; } .caja-card, .caja-tabla td, .caja-tabla th { color: #000; border-color: #999; background: #fff; } }
         @media (max-width: 720px) { .barbero-fila .campos { grid-template-columns: 1fr; } }
     </style>
@@ -258,6 +268,7 @@
                     <button type="button" class="ghost nav" id="nextBtn" aria-label="Semana siguiente">&rsaquo;</button>
                     <button type="button" class="ghost" id="reloadBtn">Actualizar</button>
                     <button type="button" class="ghost" id="cajaBtn">Caja del día</button>
+                    <button type="button" class="ghost" id="pedidosBtn">Pedidos</button>
                     <button type="button" class="ghost" id="adminBtn" hidden>Administración</button>
                     <button type="button" class="ghost" id="logoutBtn">Salir</button>
                 </div>
@@ -297,6 +308,22 @@
             <div class="caja-tot" id="cajaBarberos"></div>
             <p class="msg" id="cajaAviso" role="status" aria-live="polite"></p>
             <div class="caja-wrap"><table class="caja-tabla" id="cajaTabla"></table></div>
+        </section>
+
+        <section id="pedidosView" hidden>
+            <div class="toolbar">
+                <div>
+                    <h1>Pedidos</h1>
+                    <p class="lead">Productos que pidieron por la página para pagar y retirar en el local.</p>
+                </div>
+                <div class="row">
+                    <button type="button" class="ghost" id="pedidosPendBtn" aria-pressed="true">Por entregar</button>
+                    <button type="button" class="ghost" id="pedidosHistBtn" aria-pressed="false">Entregados y cancelados</button>
+                    <button type="button" class="ghost" id="pedidosVolver">Volver a la agenda</button>
+                </div>
+            </div>
+            <p class="msg" id="pedidosMsg" role="status" aria-live="polite"></p>
+            <div id="pedidosLista"></div>
         </section>
 
         <section id="adminView" hidden>
@@ -477,6 +504,7 @@
             $('agendaView').hidden = true;
             $('adminView').hidden = true;
             $('cajaView').hidden = true;
+            $('pedidosView').hidden = true;
             $('adminBtn').hidden = true;
             $('resetView').hidden = true;
             $('loginView').hidden = false;
@@ -525,6 +553,7 @@
             try {
                 perfil = await rpcAuth('mi_perfil');
                 $('adminBtn').hidden = !(perfil && perfil.es_admin);
+                contarPedidos();
                 const cfg = await rpcAuth('config_publica');
                 if (cfg && cfg.horario) {
                     const hs = Object.values(cfg.horario).flatMap(d => (d.horas || []).map(x => parseInt(x, 10)));
@@ -538,6 +567,7 @@
 
         function abrirAdmin() {
             $('agendaView').hidden = true;
+            $('pedidosView').hidden = true;
             $('adminView').hidden = false;
             cargarAdmin();
         }
@@ -812,7 +842,7 @@
         function dinero(n) { return '$' + Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 
         function abrirCaja() {
-            $('agendaView').hidden = true; $('adminView').hidden = true; $('cajaView').hidden = false;
+            $('agendaView').hidden = true; $('adminView').hidden = true; $('pedidosView').hidden = true; $('cajaView').hidden = false;
             if (!$('cajaFecha').value) $('cajaFecha').value = iso(new Date());
             cargarCaja();
         }
@@ -849,6 +879,68 @@
                 tr.appendChild(el('td', (a.asistencia === 'asistio' && a.medio_pago) ? null : 'pend', estado));
                 tr.appendChild(el('td', 'm', a.asistencia === 'asistio' && a.monto != null ? dinero(a.monto) : '—'));
                 t.appendChild(tr);
+            });
+        }
+
+        let pedidosModo = 'pendiente';
+        function abrirPedidos() {
+            $('agendaView').hidden = true; $('adminView').hidden = true; $('cajaView').hidden = true; $('pedidosView').hidden = false;
+            cargarPedidos();
+        }
+        function cerrarPedidos() { $('pedidosView').hidden = true; $('agendaView').hidden = false; cargarAgenda(); }
+        function horaPedido(ts) {
+            const f = new Date(ts);
+            return f.toLocaleString('es-CL', { timeZone: 'America/Santiago', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        }
+        async function contarPedidos() {
+            try {
+                const lista = await rpcAuth('pedidos_equipo', { p_estado: 'pendiente' });
+                $('pedidosBtn').textContent = lista.length ? `Pedidos (${lista.length})` : 'Pedidos';
+            } catch (e) { /* sin acceso: queda el botón normal */ }
+        }
+        async function cargarPedidos() {
+            $('pedidosPendBtn').setAttribute('aria-pressed', String(pedidosModo === 'pendiente'));
+            $('pedidosHistBtn').setAttribute('aria-pressed', String(pedidosModo !== 'pendiente'));
+            $('pedidosMsg').className = 'msg'; $('pedidosMsg').textContent = '';
+            const cont = $('pedidosLista'); cont.textContent = '';
+            let lista;
+            try { lista = await rpcAuth('pedidos_equipo', { p_estado: pedidosModo }); }
+            catch (e) { aviso('pedidosMsg', 'No se pudieron cargar los pedidos. Intenta de nuevo.', false); return; }
+            if (pedidosModo === 'pendiente') $('pedidosBtn').textContent = lista.length ? `Pedidos (${lista.length})` : 'Pedidos';
+            if (!lista.length) { cont.appendChild(el('p', 'lead', pedidosModo === 'pendiente' ? 'No hay pedidos por entregar.' : 'No hay pedidos cerrados en los últimos 60 días.')); return; }
+            lista.forEach(p => {
+                const caja = el('div', 'pedido');
+                const cab = el('div', 'cab');
+                cab.appendChild(el('b', null, `#${p.id} · ${p.nombre} · ${dinero(p.total)}`));
+                const est = el('span', 'estado ' + p.estado, p.estado === 'pendiente' ? 'Por entregar' : p.estado === 'entregado' ? 'Entregado' : 'Cancelado');
+                cab.appendChild(est);
+                caja.appendChild(cab);
+                caja.appendChild(el('div', 'det', `Pedido el ${horaPedido(p.creado_en)} · Paga en el local`));
+                const contacto = el('div', 'det');
+                const tel = document.createElement('a'); tel.href = 'https://wa.me/' + String(p.telefono).replace(/\D/g, '').replace(/^9(\d{8})$/, '569$1'); tel.textContent = p.telefono; tel.target = '_blank'; tel.rel = 'noopener'; tel.style.color = 'inherit';
+                contacto.append('WhatsApp: ', tel);
+                if (p.email) contacto.append(' · ' + p.email);
+                caja.appendChild(contacto);
+                if (p.nota) caja.appendChild(el('div', 'det', 'Nota: ' + p.nota));
+                const ul = document.createElement('ul');
+                (p.items || []).forEach(i => ul.appendChild(el('li', null, `${i.cantidad} × ${i.nombre} · ${dinero(i.precio * i.cantidad)}`)));
+                caja.appendChild(ul);
+                if (p.estado !== 'pendiente' && p.cerrado_por) caja.appendChild(el('div', 'det', `Marcado por ${p.cerrado_por} el ${horaPedido(p.cerrado_en)}`));
+                const acc = el('div', 'acciones');
+                const boton = (txt, estado, cls) => {
+                    const b = el('button', cls, txt); b.type = 'button';
+                    b.addEventListener('click', async () => {
+                        if (estado === 'cancelado' && !confirm(`¿Cancelar el pedido #${p.id} de ${p.nombre}?`)) return;
+                        b.disabled = true;
+                        try { await rpcAuth('marcar_pedido', { p_id: p.id, p_estado: estado }); cargarPedidos(); }
+                        catch (e) { b.disabled = false; aviso('pedidosMsg', 'No se pudo guardar. Intenta de nuevo.', false); }
+                    });
+                    acc.appendChild(b);
+                };
+                if (p.estado === 'pendiente') { boton('Entregado y pagado', 'entregado', null); boton('Cancelar pedido', 'cancelado', 'ghost'); }
+                else boton('Volver a por entregar', 'pendiente', 'ghost');
+                caja.appendChild(acc);
+                cont.appendChild(caja);
             });
         }
 
@@ -1135,6 +1227,10 @@
         $('reloadBtn').addEventListener('click', cargarAgenda);
         $('adminBtn').addEventListener('click', abrirAdmin);
         $('cajaBtn').addEventListener('click', abrirCaja);
+        $('pedidosBtn').addEventListener('click', abrirPedidos);
+        $('pedidosVolver').addEventListener('click', cerrarPedidos);
+        $('pedidosPendBtn').addEventListener('click', () => { pedidosModo = 'pendiente'; cargarPedidos(); });
+        $('pedidosHistBtn').addEventListener('click', () => { pedidosModo = 'cerrados'; cargarPedidos(); });
         $('cajaVolver').addEventListener('click', cerrarCaja);
         $('cajaHoy').addEventListener('click', () => { $('cajaFecha').value = iso(new Date()); cargarCaja(); });
         $('cajaFecha').addEventListener('change', cargarCaja);

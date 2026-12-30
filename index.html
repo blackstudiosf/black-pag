@@ -1416,6 +1416,29 @@
             margin-bottom: 20px;
         }
 
+        /* Cantidades y pedido para pagar en el local */
+        .cart-item { align-items: center; }
+        .cart-qty { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+        .cart-qty button { width: 28px; height: 28px; border: 1px solid var(--border-color); background: transparent; color: var(--text-main); cursor: pointer; font-size: 1rem; line-height: 1; }
+        .cart-qty button:hover { border-color: var(--accent-white); }
+        .cart-qty span { min-width: 22px; text-align: center; font-size: .9rem; }
+        .cart-remove { background: none; border: 0; color: #ff6b6b; cursor: pointer; font-size: .85rem; padding: 8px; }
+        .cart-sub { font-size: .85rem; font-weight: 600; white-space: nowrap; }
+        .cart-paso[hidden] { display: none !important; }
+        .cart-checkout { flex: 1; overflow-y: auto; }
+        .cart-checkout .form-group { margin-bottom: 12px; }
+        .cart-checkout textarea.form-control { resize: vertical; min-height: 64px; }
+        .pago-opcion { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--accent-white); background: var(--bg-primary); padding: 14px; margin: 6px 0 14px; cursor: default; }
+        .pago-opcion input { margin-top: 3px; accent-color: #ffffff; }
+        .pago-opcion b { display: block; font-size: .9rem; letter-spacing: 1px; text-transform: uppercase; }
+        .pago-opcion small { display: block; color: var(--text-muted); font-size: .8rem; margin-top: 4px; line-height: 1.45; }
+        .cart-resumen { font-size: .85rem; color: var(--text-muted); margin: 0 0 14px; }
+        .cart-msg { font-size: .85rem; margin-top: 12px; min-height: 1em; }
+        .cart-msg.error { color: #ff6b6b; }
+        .cart-link { background: none; border: 0; color: var(--text-muted); text-decoration: underline; cursor: pointer; font-size: .8rem; margin-top: 12px; width: 100%; }
+        .cart-link:hover { color: var(--text-main); }
+        .cart-aviso-pago { font-size: .78rem; color: var(--text-muted); margin: -8px 0 16px; text-align: center; }
+
         .overlay {
             position: fixed;
             top: 0;
@@ -1664,17 +1687,57 @@
             <span class="cart-title">TU CARRITO</span>
             <span class="close-cart" id="closeCart">&times;</span>
         </div>
-        <div class="cart-items" id="cartItems">
+        <div class="cart-items cart-paso" id="cartItems">
             <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 40px;">El carrito está vacío.</p>
         </div>
+        <form class="cart-checkout cart-paso" id="cartCheckout" hidden novalidate>
+            <p class="cart-resumen" id="cartResumen"></p>
+            <div class="pago-opcion">
+                <input type="radio" name="formaPago" id="pagoLocal" value="en_local" checked>
+                <label for="pagoLocal"><b>Pagar en el local</b><small>Retiras tu pedido en Chacabuco 296, San Fernando, y lo pagas ahí en efectivo, débito, crédito o transferencia.</small></label>
+            </div>
+            <div class="form-group">
+                <label for="pedidoNombre">Nombre</label>
+                <input type="text" class="form-control" id="pedidoNombre" autocomplete="name" maxlength="80" required>
+            </div>
+            <div class="form-group">
+                <label for="pedidoTelefono">Teléfono</label>
+                <input type="tel" class="form-control" id="pedidoTelefono" placeholder="+56 9 1234 5678" autocomplete="tel" maxlength="20" required>
+            </div>
+            <div class="form-group">
+                <label for="pedidoEmail">Correo</label>
+                <input type="email" class="form-control" id="pedidoEmail" placeholder="correo@ejemplo.com" autocomplete="email" maxlength="120" required>
+            </div>
+            <div class="form-group">
+                <label for="pedidoNota">Nota (opcional)</label>
+                <textarea class="form-control" id="pedidoNota" maxlength="300" placeholder="Por ejemplo, cuándo pasas a retirarlo"></textarea>
+            </div>
+            <p class="cart-msg" id="cartMsg" role="status" aria-live="polite"></p>
+        </form>
         <div class="cart-footer">
             <div class="cart-total">
                 <span>TOTAL:</span>
-                <span id="cartTotalSum">[PRECIO TOTAL]</span>
+                <span id="cartTotalSum">$0</span>
             </div>
-            <button class="btn btn-primary" style="width: 100%;">FINALIZAR COMPRA</button>
+            <p class="cart-aviso-pago" id="cartAvisoPago" hidden>Pagas al retirar en el local.</p>
+            <button type="button" class="btn btn-primary" style="width: 100%;" id="cartContinuar" disabled>FINALIZAR COMPRA</button>
+            <button type="button" class="btn btn-primary" style="width: 100%;" id="cartConfirmar" hidden>CONFIRMAR PEDIDO</button>
+            <button type="button" class="cart-link" id="cartVolver" hidden>Volver al carrito</button>
         </div>
     </aside>
+
+    <div class="cita-ok" id="pedidoOk" role="dialog" aria-modal="true" aria-labelledby="pedidoOkTitulo" aria-hidden="true">
+        <div class="cita-ok-caja">
+            <button type="button" class="cita-ok-cerrar" aria-label="Cerrar">&times;</button>
+            <img class="cita-ok-logo" src="imagenes/logo-black.svg" alt="BLACK">
+            <svg class="cita-ok-check" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="25"/><path d="M18 30 l7 7 l15 -16"/></svg>
+            <h2 id="pedidoOkTitulo">Pedido recibido</h2>
+            <p class="cita-ok-gracias">Gracias por tu compra, <span id="pedidoOkNombre"></span>.</p>
+            <ul class="cita-ok-detalle" id="pedidoOkDetalle"></ul>
+            <p class="cita-ok-nota" id="pedidoOkNota">Pásalo a retirar a Chacabuco 296, San Fernando, y lo pagas ahí. Si algún producto se agotó, te escribimos por WhatsApp.</p>
+            <button type="button" class="btn btn-primary" id="pedidoOkListo">LISTO</button>
+        </div>
+    </div>
 
     <div class="cita-ok" id="citaOk" role="dialog" aria-modal="true" aria-labelledby="citaOkTitulo" aria-hidden="true">
         <div class="cita-ok-caja">
@@ -2844,7 +2907,19 @@
         const cartCount = document.getElementById('cartCount');
         const cartItemsContainer = document.getElementById('cartItems');
 
+        const PRECIO_NUM = (p) => Number(String(p).replace(/[^\d]/g, '')) || 0;
+        const dinero = (n) => '$' + Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const textoPlano = (t) => { const d = document.createElement('textarea'); d.innerHTML = t; return d.value; };
+        const escHtml = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
         let cart = [];
+        try { cart = (JSON.parse(localStorage.getItem('blackCarrito') || '[]') || []).filter(i => i && i.name && i.qty > 0); } catch (e) { cart = []; }
+
+        const cartCheckout = document.getElementById('cartCheckout');
+        const cartContinuar = document.getElementById('cartContinuar');
+        const cartConfirmar = document.getElementById('cartConfirmar');
+        const cartVolver = document.getElementById('cartVolver');
+        const cartMsg = document.getElementById('cartMsg');
 
         cartToggle.addEventListener('click', openCart);
         closeCart.addEventListener('click', closeCartDrawer);
@@ -2863,26 +2938,54 @@
             overlay.classList.remove('active');
         }
 
+        function guardarCarrito() {
+            try { localStorage.setItem('blackCarrito', JSON.stringify(cart)); } catch (e) { /* sin almacenamiento */ }
+        }
+
         function addToCart(name, price) {
-            cart.push({ name, price });
+            name = textoPlano(name);
+            const item = cart.find(i => i.name === name);
+            if (item) item.qty = Math.min(item.qty + 1, 10);
+            else cart.push({ name, price: PRECIO_NUM(price), qty: 1 });
+            mostrarPaso('carrito');
             updateCart();
             openCart();
         }
 
+        function cambiarCantidad(index, delta) {
+            const item = cart[index];
+            if (!item) return;
+            item.qty = Math.max(0, Math.min(10, item.qty + delta));
+            if (item.qty === 0) cart.splice(index, 1);
+            updateCart();
+        }
+
+        function totalCarrito() { return cart.reduce((s, i) => s + i.price * i.qty, 0); }
+
         function updateCart() {
-            cartCount.textContent = cart.length;
-            if(cart.length === 0) {
+            guardarCarrito();
+            cartCount.textContent = cart.reduce((s, i) => s + i.qty, 0);
+            document.getElementById('cartTotalSum').textContent = dinero(totalCarrito());
+            cartContinuar.disabled = cart.length === 0;
+            if (cart.length === 0) {
                 cartItemsContainer.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 40px;">El carrito está vacío.</p>';
+                mostrarPaso('carrito');
                 return;
             }
 
             cartItemsContainer.innerHTML = cart.map((item, index) => `
                 <div class="cart-item">
                     <div class="cart-item-details">
-                        <div class="cart-item-title">${item.name}</div>
-                        <div class="cart-item-price">${item.price}</div>
+                        <div class="cart-item-title">${escHtml(item.name)}</div>
+                        <div class="cart-item-price">${dinero(item.price)} c/u</div>
+                        <div class="cart-qty">
+                            <button type="button" onclick="cambiarCantidad(${index}, -1)" aria-label="Quitar uno de ${escHtml(item.name)}">&minus;</button>
+                            <span>${item.qty}</span>
+                            <button type="button" onclick="cambiarCantidad(${index}, 1)" aria-label="Agregar uno de ${escHtml(item.name)}">+</button>
+                        </div>
                     </div>
-                    <button onclick="removeFromCart(${index})" style="color: #ff4444; font-size: 0.8rem;"><i class="fa-solid fa-trash"></i></button>
+                    <div class="cart-sub">${dinero(item.price * item.qty)}</div>
+                    <button type="button" class="cart-remove" onclick="removeFromCart(${index})" aria-label="Quitar ${escHtml(item.name)} del carrito"><i class="fa-solid fa-trash"></i></button>
                 </div>
             `).join('');
         }
@@ -2891,6 +2994,103 @@
             cart.splice(index, 1);
             updateCart();
         }
+
+        function mostrarPaso(paso) {
+            const pedido = paso === 'pedido' && cart.length > 0;
+            cartItemsContainer.hidden = pedido;
+            cartCheckout.hidden = !pedido;
+            cartContinuar.hidden = pedido;
+            cartConfirmar.hidden = !pedido;
+            cartVolver.hidden = !pedido;
+            document.getElementById('cartAvisoPago').hidden = !pedido;
+            document.querySelector('#cartDrawer .cart-title').textContent = pedido ? 'TU PEDIDO' : 'TU CARRITO';
+            if (pedido) {
+                const n = cart.reduce((s, i) => s + i.qty, 0);
+                document.getElementById('cartResumen').textContent = `${n} producto${n > 1 ? 's' : ''}: ` + cart.map(i => `${i.qty} × ${i.name}`).join(', ') + '.';
+                cartMsg.className = 'cart-msg'; cartMsg.textContent = '';
+                setTimeout(() => document.getElementById('pedidoNombre').focus(), 50);
+            }
+        }
+
+        cartContinuar.addEventListener('click', () => mostrarPaso('pedido'));
+        cartVolver.addEventListener('click', () => mostrarPaso('carrito'));
+        cartCheckout.addEventListener('submit', (e) => { e.preventDefault(); confirmarPedido(); });
+        cartConfirmar.addEventListener('click', confirmarPedido);
+
+        function errorPedido(texto, campo) {
+            cartMsg.className = 'cart-msg error';
+            cartMsg.textContent = texto;
+            if (campo) document.getElementById(campo).focus();
+        }
+
+        async function confirmarPedido() {
+            const nombre = document.getElementById('pedidoNombre').value.trim();
+            const telefono = document.getElementById('pedidoTelefono').value.trim();
+            const email = document.getElementById('pedidoEmail').value.trim();
+            const nota = document.getElementById('pedidoNota').value.trim();
+            if (!cart.length) { mostrarPaso('carrito'); return; }
+            if (nombre.length < 2) return errorPedido('Escribe tu nombre.', 'pedidoNombre');
+            const dig = telefono.replace(/\D/g, '').length;
+            if (dig < 8 || dig > 15) return errorPedido('Escribe un teléfono válido, por ejemplo +56 9 1234 5678.', 'pedidoTelefono');
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return errorPedido('Escribe un correo válido para enviarte el detalle del pedido.', 'pedidoEmail');
+
+            cartConfirmar.disabled = true;
+            cartConfirmar.textContent = 'ENVIANDO TU PEDIDO...';
+            cartMsg.className = 'cart-msg'; cartMsg.textContent = '';
+            const items = cart.map(i => ({ nombre: i.name, cantidad: i.qty }));
+            const detalle = cart.map(i => ({ ...i }));
+            try {
+                const r = await rpc('crear_pedido', { p_nombre: nombre, p_telefono: telefono, p_email: email, p_nota: nota, p_items: items });
+                fetch(`${SUPABASE_URL}/functions/v1/aviso-pedido`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` },
+                    body: JSON.stringify({ id: r.id })
+                }).catch(() => {});
+                cart = [];
+                updateCart();
+                cartCheckout.reset();
+                closeCartDrawer();
+                abrirPedidoOk({ id: r.id, total: r.total, nombre, detalle });
+            } catch (e) {
+                if (e.code === 'PRODUCTO_NO_DISPONIBLE') errorPedido('Uno de los productos ya no está disponible en línea. Quítalo del carrito o escríbenos por WhatsApp al +56 9 6808 2885.');
+                else if (e.code === 'TELEFONO_INVALIDO') errorPedido('Revisa tu teléfono, por favor.', 'pedidoTelefono');
+                else if (e.code === 'CORREO_INVALIDO') errorPedido('Revisa tu correo, por favor.', 'pedidoEmail');
+                else if (e.code === 'DEMASIADOS_PEDIDOS') errorPedido('Ya tienes pedidos pendientes por retirar. Escríbenos por WhatsApp al +56 9 6808 2885 y te ayudamos.');
+                else errorPedido('No pudimos enviar tu pedido. Inténtalo de nuevo o escríbenos por WhatsApp al +56 9 6808 2885.');
+            } finally {
+                cartConfirmar.disabled = false;
+                cartConfirmar.textContent = 'CONFIRMAR PEDIDO';
+            }
+        }
+
+        let pedidoOkAntes = null;
+        function abrirPedidoOk(d) {
+            const v = document.getElementById('pedidoOk');
+            document.getElementById('pedidoOkNombre').textContent = (d.nombre || '').split(' ')[0];
+            const ul = document.getElementById('pedidoOkDetalle');
+            ul.textContent = '';
+            const fila = (k, val) => { const li = document.createElement('li'); const sp = document.createElement('span'); sp.textContent = k; const b = document.createElement('b'); b.textContent = val; li.append(sp, b); ul.appendChild(li); };
+            fila('Pedido', '#' + d.id);
+            d.detalle.forEach(i => fila(`${i.qty} × ${i.name}`, dinero(i.price * i.qty)));
+            fila('Total', dinero(d.total));
+            fila('Pago', 'En el local');
+            pedidoOkAntes = document.activeElement;
+            v.classList.add('abierta');
+            v.setAttribute('aria-hidden', 'false');
+            setTimeout(() => document.getElementById('pedidoOkListo').focus(), 50);
+        }
+        function cerrarPedidoOk() {
+            const v = document.getElementById('pedidoOk');
+            v.classList.remove('abierta');
+            v.setAttribute('aria-hidden', 'true');
+            if (pedidoOkAntes && pedidoOkAntes.focus) pedidoOkAntes.focus();
+        }
+        document.getElementById('pedidoOkListo').addEventListener('click', cerrarPedidoOk);
+        document.querySelector('#pedidoOk .cita-ok-cerrar').addEventListener('click', cerrarPedidoOk);
+        document.getElementById('pedidoOk').addEventListener('click', (e) => { if (e.target.id === 'pedidoOk') cerrarPedidoOk(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('pedidoOk').classList.contains('abierta')) cerrarPedidoOk(); });
+
+        updateCart();
 
         // --- Modal ---
         const productModal = document.getElementById('productModal');
