@@ -179,6 +179,15 @@
         .check { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--text); text-transform: none; letter-spacing: 0; margin: 0; }
         .check input { width: 16px; height: 16px; margin: 0; accent-color: #fff; }
         .ok-msg { color: #9be7a3; }
+        #modalAsistencia { border-top: 1px solid var(--line); padding-top: 16px; margin-bottom: 18px; }
+        .asis-btn[aria-pressed="true"] { background: var(--white); color: var(--bg); border-color: var(--white); }
+        .asis-btn.no[aria-pressed="true"] { background: #ff8a80; border-color: #ff8a80; color: #111; }
+        #modalAsistencia .check { margin-top: 12px; }
+        #modalAsistencia .meta { color: var(--muted); font-size: .82rem; margin-top: 10px; }
+        .bloque.asistio { opacity: .55; }
+        .bloque.falto { border-left-style: dashed; background: color-mix(in srgb, #ff8a80 14%, #111); }
+        .negra-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 12px 0; flex-wrap: wrap; }
+        .negra-item .det { color: var(--muted); font-size: .85rem; }
         @media (max-width: 720px) { .barbero-fila .campos { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -323,6 +332,20 @@
             </div>
 
             <div class="admin-sec">
+                <h2>Lista negra</h2>
+                <p class="nota">Quien falta dos veces seguidas sin avisar entra solo a esta lista. Con su teléfono o correo ya no puede reservar en la página; le pedimos que escriba por WhatsApp. Puedes agregar o quitar personas.</p>
+                <div class="admin-grid">
+                    <div><label for="negraNombre">Nombre</label><input type="text" id="negraNombre" maxlength="120"></div>
+                    <div><label for="negraTel">Teléfono</label><input type="text" id="negraTel" maxlength="30" placeholder="+56 9 ..."></div>
+                    <div><label for="negraCorreo">Correo</label><input type="email" id="negraCorreo" maxlength="200"></div>
+                    <div><label for="negraMotivo">Motivo (opcional)</label><input type="text" id="negraMotivo" maxlength="200"></div>
+                </div>
+                <div class="row"><button type="button" id="agregarNegra">Agregar a la lista</button></div>
+                <p class="msg" id="negraMsg" role="status" aria-live="polite"></p>
+                <div id="negraLista"></div>
+            </div>
+
+            <div class="admin-sec">
                 <h2>Equipo y permisos</h2>
                 <p class="nota">El correo es con el que cada uno entra a esta agenda y donde le llegan sus reservas. Un barbero inactivo no aparece en la página de reservas. Un administrador ve todas las reservas y puede entrar aquí.</p>
                 <div id="equipoLista"></div>
@@ -337,6 +360,7 @@
                 <h2 id="modalTitulo"></h2>
                 <p class="modal-servicio" id="modalServicio"></p>
                 <div class="row" id="modalContacto"></div>
+                <div id="modalAsistencia"></div>
                 <div id="modalFicha"></div>
             </div>
         </div>
@@ -506,6 +530,7 @@
             HORAS_ADMIN.forEach(h => { const o = el('option', null, horaTxt(h)); o.value = horaTxt(h); hora.appendChild(o); });
             dibujarBloqueos();
             dibujarEquipo();
+            cargarNegra();
         }
 
         function dibujarHorario() {
@@ -559,6 +584,30 @@
                     quitar.disabled = true;
                     try { await rpcAuth('admin_borrar_bloqueo', { p_id: b.id }); admin.bloqueos = admin.bloqueos.filter(x => x.id !== b.id); dibujarBloqueos(); aviso('bloqMsg', 'Bloqueo quitado.', true); }
                     catch (e) { quitar.disabled = false; aviso('bloqMsg', 'No se pudo quitar. Intenta de nuevo.', false); }
+                });
+                item.appendChild(quitar);
+                lista.appendChild(item);
+            });
+        }
+
+        async function cargarNegra() {
+            const lista = $('negraLista');
+            lista.textContent = '';
+            let filas = [];
+            try { filas = await rpcAuth('admin_lista_negra') || []; } catch (e) { lista.appendChild(el('p', 'nota', 'No se pudo cargar la lista.')); return; }
+            if (!filas.length) { lista.appendChild(el('p', 'nota', 'La lista está vacía.')); return; }
+            filas.forEach(n => {
+                const item = el('div', 'negra-item');
+                const info = el('div');
+                info.appendChild(el('strong', null, n.nombre || 'Sin nombre'));
+                const det = [n.telefono ? 'Tel. ' + n.telefono : '', n.email || '', n.motivo || '', n.origen === 'automatico' ? 'agregado solo' : 'agregado a mano', fechaLarga(String(n.creado_en).slice(0, 10))].filter(Boolean).join(' · ');
+                info.appendChild(el('div', 'det', det));
+                item.appendChild(info);
+                const quitar = el('button', 'ghost', 'Quitar'); quitar.type = 'button';
+                quitar.addEventListener('click', async () => {
+                    quitar.disabled = true;
+                    try { await rpcAuth('admin_quitar_lista_negra', { p_id: n.id }); aviso('negraMsg', `Quitado de la lista: ${n.nombre || 'cliente'}. Ya puede reservar en línea.`, true); cargarNegra(); }
+                    catch (e) { quitar.disabled = false; aviso('negraMsg', 'No se pudo quitar. Intenta de nuevo.', false); }
                 });
                 item.appendChild(quitar);
                 lista.appendChild(item);
@@ -713,6 +762,7 @@
                 mail.href = 'mailto:' + r.cliente_email;
                 contacto.appendChild(mail);
             }
+            dibujarAsistencia(r);
             const fichaBox = $('modalFicha');
             fichaBox.textContent = '';
             fichaBox.appendChild(panelFicha(r));
@@ -720,6 +770,71 @@
             $('modalCerrar').focus();
         }
         function cerrarModal() { $('modal').hidden = true; }
+
+        function marcarBloque(r) {
+            const b = document.querySelector(`.bloque[data-id="${r.id}"]`);
+            if (!b) return;
+            b.classList.toggle('asistio', r.asistencia === 'asistio');
+            b.classList.toggle('falto', r.asistencia === 'no_asistio');
+            const h = b.querySelector('.b-hora');
+            if (h) h.textContent = textoHoraBloque(r);
+        }
+        function textoHoraBloque(r) {
+            const base = `${r.hora.replace(' hrs', '')} · ${(BARBEROS[r.barbero_id] || '').split(' ')[0]}`;
+            return r.asistencia === 'asistio' ? base + ' · Asistió' : r.asistencia === 'no_asistio' ? base + ' · Faltó' : base;
+        }
+
+        async function dibujarAsistencia(r) {
+            const box = $('modalAsistencia');
+            box.textContent = '';
+            box.appendChild(el('label', null, 'Asistencia'));
+            const fila = el('div', 'row');
+            const si = el('button', 'ghost asis-btn', 'Asistió'); si.type = 'button';
+            const no = el('button', 'ghost asis-btn no', 'No asistió'); no.type = 'button';
+            fila.appendChild(si); fila.appendChild(no);
+            box.appendChild(fila);
+            const avisoLbl = el('label', 'check'); const aviso = document.createElement('input'); aviso.type = 'checkbox';
+            avisoLbl.appendChild(aviso); avisoLbl.appendChild(document.createTextNode('Avisó que no venía'));
+            box.appendChild(avisoLbl);
+            const estado = el('p', 'meta', '');
+            box.appendChild(estado);
+            const hist = el('p', 'meta', '');
+            box.appendChild(hist);
+            const pintar = () => {
+                si.setAttribute('aria-pressed', String(r.asistencia === 'asistio'));
+                no.setAttribute('aria-pressed', String(r.asistencia === 'no_asistio'));
+                avisoLbl.hidden = r.asistencia !== 'no_asistio';
+                aviso.checked = !!r.aviso;
+            };
+            pintar();
+            const cargarHist = async () => {
+                try {
+                    const hc = await rpcAuth('historial_cliente', { p_telefono: r.cliente_telefono, p_email: r.cliente_email || null });
+                    if (!hc) return;
+                    hist.textContent = `Historial: ${hc.asistio} asistencias, ${hc.falto_aviso} faltas con aviso, ${hc.falto_sin_aviso} sin aviso.` + (hc.en_lista ? ' Está en la lista negra y no puede reservar en línea.' : '');
+                } catch (e) { hist.textContent = ''; }
+            };
+            cargarHist();
+            const guardar = async (asis, av) => {
+                si.disabled = no.disabled = aviso.disabled = true;
+                estado.className = 'meta';
+                try {
+                    const res = await rpcAuth('marcar_asistencia', { p_id: r.id, p_asistencia: asis, p_aviso: av });
+                    r.asistencia = asis; r.aviso = asis === 'no_asistio' ? !!av : null;
+                    pintar(); marcarBloque(r);
+                    estado.textContent = res && res.lista_negra
+                        ? 'Guardado. Faltó dos veces seguidas sin avisar, así que quedó en la lista negra y ya no puede reservar en línea.'
+                        : 'Guardado.';
+                    cargarHist();
+                } catch (e) {
+                    estado.className = 'meta msg error';
+                    estado.textContent = 'No se pudo guardar. Intenta de nuevo.';
+                } finally { si.disabled = no.disabled = aviso.disabled = false; }
+            };
+            si.addEventListener('click', () => guardar(r.asistencia === 'asistio' ? null : 'asistio', null));
+            no.addEventListener('click', () => guardar(r.asistencia === 'no_asistio' ? null : 'no_asistio', false));
+            aviso.addEventListener('change', () => guardar('no_asistio', aviso.checked));
+        }
 
         function dibujarCalendario(filas) {
             const cal = $('cal');
@@ -748,7 +863,10 @@
                         const b = el('button', 'bloque');
                         b.type = 'button';
                         b.style.setProperty('--c', COLORES[r.barbero_id] || '#888');
-                        b.appendChild(el('span', 'b-hora', `${r.hora.replace(' hrs', '')} · ${(BARBEROS[r.barbero_id] || '').split(' ')[0]}`));
+                        b.dataset.id = r.id;
+                        if (r.asistencia === 'asistio') b.classList.add('asistio');
+                        if (r.asistencia === 'no_asistio') b.classList.add('falto');
+                        b.appendChild(el('span', 'b-hora', textoHoraBloque(r)));
                         b.appendChild(el('span', 'b-nombre', r.cliente_nombre));
                         b.appendChild(el('span', 'b-serv', r.servicio));
                         b.addEventListener('click', () => abrirReserva(r));
@@ -781,7 +899,7 @@
                 : `${semana.getDate()} de ${MESES[semana.getMonth()]} al ${fin.getDate()} de ${MESES[fin.getMonth()]} de ${fin.getFullYear()}`;
             try {
                 const token = await tokenVigente();
-                const url = `${SUPABASE_URL}/rest/v1/reservas_web?select=id,fecha,hora,servicio,barbero_id,cliente_nombre,cliente_telefono,cliente_email,cliente_instagram,duracion_min&fecha=gte.${iso(semana)}&fecha=lte.${iso(fin)}&order=fecha.asc,hora.asc`;
+                const url = `${SUPABASE_URL}/rest/v1/reservas_web?select=id,fecha,hora,servicio,barbero_id,cliente_nombre,cliente_telefono,cliente_email,cliente_instagram,duracion_min,asistencia,aviso&fecha=gte.${iso(semana)}&fecha=lte.${iso(fin)}&order=fecha.asc,hora.asc`;
                 const res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}` } });
                 if (!res.ok) throw new Error('No se pudo leer la agenda');
                 const filas = await res.json();
@@ -916,6 +1034,19 @@
                 aviso('horarioMsg', 'Horario guardado. Ya se ve así en la página de reservas.', true);
             } catch (e) { aviso('horarioMsg', 'No se pudo guardar el horario. Intenta de nuevo.', false); }
             finally { $('guardarHorario').disabled = false; }
+        });
+        $('agregarNegra').addEventListener('click', async () => {
+            const tel = $('negraTel').value.trim(), correo = $('negraCorreo').value.trim();
+            if (!tel && !correo) { aviso('negraMsg', 'Escribe al menos el teléfono o el correo.', false); return; }
+            $('agregarNegra').disabled = true;
+            try {
+                await rpcAuth('admin_agregar_lista_negra', { p_nombre: $('negraNombre').value.trim(), p_telefono: tel, p_email: correo, p_motivo: $('negraMotivo').value.trim() });
+                ['negraNombre', 'negraTel', 'negraCorreo', 'negraMotivo'].forEach(id => { $(id).value = ''; });
+                aviso('negraMsg', 'Agregado a la lista. Ya no puede reservar en línea.', true);
+                cargarNegra();
+            } catch (e) {
+                aviso('negraMsg', e.code === 'TELEFONO_INVALIDO' ? 'Revisa el teléfono, parece incompleto.' : 'No se pudo agregar. Intenta de nuevo.', false);
+            } finally { $('agregarNegra').disabled = false; }
         });
         $('agregarBloqueo').addEventListener('click', async () => {
             const fecha = $('bloqFecha').value;
