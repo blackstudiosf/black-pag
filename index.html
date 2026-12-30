@@ -606,6 +606,17 @@
             color: var(--text-muted);
             text-align: left;
             transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .barber-option img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 1px solid var(--border-color);
         }
 
         .barber-option:hover {
@@ -1634,9 +1645,9 @@
                     <div class="form-group" style="margin-bottom: 25px;">
                         <label id="barberPickerLabel">2. ¿Con quién te quieres atender?</label>
                         <div class="barber-picker" id="barberPicker" role="radiogroup" aria-labelledby="barberPickerLabel">
-                            <button type="button" class="barber-option" role="radio" aria-checked="false" data-barbero="1">Eduardo Bravo</button>
-                            <button type="button" class="barber-option" role="radio" aria-checked="false" data-barbero="2">Esteban Fuentes</button>
-                            <button type="button" class="barber-option" role="radio" aria-checked="false" data-barbero="3">Amaro Zambrano</button>
+                            <button type="button" class="barber-option" role="radio" aria-checked="false" data-barbero="3"><img src="imagenes/equipo-mini/amaro.jpg" alt="" width="40" height="40"><span>Amaro Zambrano</span></button>
+                            <button type="button" class="barber-option" role="radio" aria-checked="false" data-barbero="2"><img src="imagenes/equipo-mini/esteban.jpg" alt="" width="40" height="40"><span>Esteban Fuentes</span></button>
+                            <button type="button" class="barber-option" role="radio" aria-checked="false" data-barbero="1"><img src="imagenes/equipo-mini/eduardo.jpg" alt="" width="40" height="40"><span>Eduardo Bravo</span></button>
                         </div>
                     </div>
 
