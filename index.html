@@ -2576,7 +2576,8 @@
             const destino = document.getElementById('reservas');
             if (destino) {
                 destino.querySelectorAll('.rv').forEach(el => { el.classList.remove('rv'); el.classList.add('rv-hecho'); });
-                destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                const top = servicePicker.getBoundingClientRect().top + window.scrollY - 110;
+                window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
             }
             setTimeout(openServicePicker, 700);
         }
@@ -2716,6 +2717,14 @@
             document.querySelectorAll('.barber-option').forEach(b => {
                 b.setAttribute('aria-checked', String(Number(b.dataset.barbero) === id));
             });
+            // Si el servicio ya elegido no lo hace esta persona, se limpia el servicio
+            const b = CONFIG && Array.isArray(CONFIG.barberos) ? CONFIG.barberos.find(x => x.id === id) : null;
+            const serv = servicioElegido();
+            if (b && serv && Array.isArray(b.servicios) && !b.servicios.includes(serv)) {
+                serviceSelect.selectedIndex = 0;
+                syncServicePicker(false);
+            }
+            filtrarBarberos();
             filtrarServicios();
             refreshTakenSlots();
         }
@@ -3288,6 +3297,8 @@ fetch("secciones/servicios.html")
     .then(data => {
         document.getElementById("servicios-container").innerHTML = data;
         if (window.aplicarServicios) window.aplicarServicios();
+        // Si la página se abrió con un enlace a una sección (#reservas), ir ahí ahora que la página ya tiene su alto final
+        try { const t = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); } catch (e) {}
     })
     .catch(error => {
         console.error("Error al cargar servicios:", error);
