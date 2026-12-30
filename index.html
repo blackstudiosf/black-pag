@@ -319,8 +319,8 @@
            HERO SECTION
            ========================================================================== */
         .hero {
-            height: 100vh;
-            min-height: 700px;
+            height: 88vh;
+            min-height: 600px;
             position: relative;
             display: flex;
             align-items: center;
@@ -333,6 +333,9 @@
 
         /* Fondo de la portada: fotos que se van cambiando con fundido y zoom lento */
         .hero-fotos { position: absolute; inset: 0; z-index: 0; }
+        /* Menos espacio entre la portada y Servicios */
+        #servicios.section-padding { padding-top: 56px; }
+        @media (max-width: 768px) { #servicios.section-padding { padding-top: 36px; } }
         .hero-foto {
             position: absolute; inset: 0;
             opacity: 0;
