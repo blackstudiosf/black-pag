@@ -188,6 +188,22 @@
         .bloque.falto { border-left-style: dashed; background: color-mix(in srgb, #ff8a80 14%, #111); }
         .negra-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 12px 0; flex-wrap: wrap; }
         .negra-item .det { color: var(--muted); font-size: .85rem; }
+        .pago-box { margin-top: 14px; border: 1px solid var(--line); padding: 14px; }
+        .pago-box input[type="text"] { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 11px; font: 16px 'Inter', sans-serif; margin: 0 0 12px; }
+        .medio-btn { padding: 9px 12px; font-size: .75rem; }
+        .medio-btn[aria-pressed="true"] { background: var(--white); color: var(--bg); border-color: var(--white); }
+        .caja-tot { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 18px 0; }
+        .caja-card { background: var(--bg2); border: 1px solid var(--line); padding: 16px; }
+        .caja-card .k { color: var(--muted); font-size: .72rem; letter-spacing: 2px; text-transform: uppercase; }
+        .caja-card .v { font-size: 1.35rem; font-weight: 600; margin-top: 4px; }
+        .caja-card.total { border-color: var(--white); }
+        .caja-tabla { width: 100%; border-collapse: collapse; font-size: .88rem; }
+        .caja-tabla th { text-align: left; color: var(--muted); font-weight: 500; font-size: .72rem; letter-spacing: 1px; text-transform: uppercase; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+        .caja-tabla td { padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+        .caja-tabla td.m { text-align: right; white-space: nowrap; }
+        .caja-tabla .pend { color: #ffb86b; }
+        .caja-wrap { overflow-x: auto; }
+        @media print { header, .toolbar .row, #agendaView, #adminView, .modal { display: none !important; } body { background: #fff; color: #000; } .caja-card, .caja-tabla td, .caja-tabla th { color: #000; border-color: #999; background: #fff; } }
         @media (max-width: 720px) { .barbero-fila .campos { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -241,6 +257,7 @@
                     <button type="button" class="ghost" id="todayBtn">Hoy</button>
                     <button type="button" class="ghost nav" id="nextBtn" aria-label="Semana siguiente">&rsaquo;</button>
                     <button type="button" class="ghost" id="reloadBtn">Actualizar</button>
+                    <button type="button" class="ghost" id="cajaBtn">Caja del día</button>
                     <button type="button" class="ghost" id="adminBtn" hidden>Administración</button>
                     <button type="button" class="ghost" id="logoutBtn">Salir</button>
                 </div>
@@ -261,6 +278,25 @@
                     </ul>
                 </div>
             </details>
+        </section>
+
+        <section id="cajaView" hidden>
+            <div class="toolbar">
+                <div>
+                    <h1>Caja del día</h1>
+                    <p class="lead" id="cajaLead">Atenciones marcadas como asistidas y cómo pagaron.</p>
+                </div>
+                <div class="row">
+                    <input type="date" id="cajaFecha" aria-label="Fecha de la caja" style="width:auto;margin:0;">
+                    <button type="button" class="ghost" id="cajaHoy">Hoy</button>
+                    <button type="button" class="ghost" id="cajaImprimir">Imprimir</button>
+                    <button type="button" class="ghost" id="cajaVolver">Volver a la agenda</button>
+                </div>
+            </div>
+            <div class="caja-tot" id="cajaTotales"></div>
+            <div class="caja-tot" id="cajaBarberos"></div>
+            <p class="msg" id="cajaAviso" role="status" aria-live="polite"></p>
+            <div class="caja-wrap"><table class="caja-tabla" id="cajaTabla"></table></div>
         </section>
 
         <section id="adminView" hidden>
@@ -440,6 +476,7 @@
             try { sessionStorage.removeItem('black-sesion'); } catch (e) {}
             $('agendaView').hidden = true;
             $('adminView').hidden = true;
+            $('cajaView').hidden = true;
             $('adminBtn').hidden = true;
             $('resetView').hidden = true;
             $('loginView').hidden = false;
@@ -771,6 +808,50 @@
         }
         function cerrarModal() { $('modal').hidden = true; }
 
+        const MEDIO_NOMBRE = { efectivo: 'Efectivo', debito: 'Débito', credito: 'Crédito', transferencia: 'Transferencia' };
+        function dinero(n) { return '$' + Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+        function abrirCaja() {
+            $('agendaView').hidden = true; $('adminView').hidden = true; $('cajaView').hidden = false;
+            if (!$('cajaFecha').value) $('cajaFecha').value = iso(new Date());
+            cargarCaja();
+        }
+        function cerrarCaja() { $('cajaView').hidden = true; $('agendaView').hidden = false; cargarAgenda(); }
+        async function cargarCaja() {
+            const fecha = $('cajaFecha').value || iso(new Date());
+            $('cajaAviso').className = 'msg'; $('cajaAviso').textContent = '';
+            let c;
+            try { c = await rpcAuth('caja_dia', { p_fecha: fecha }); }
+            catch (e) { $('cajaAviso').className = 'msg error'; $('cajaAviso').textContent = 'No se pudo cargar la caja. Intenta de nuevo.'; return; }
+            $('cajaLead').textContent = `${fechaLarga(fecha)} · ${c.atendidos} atenciones` + (c.es_admin ? ' · todo el equipo' : ' · tus atenciones');
+            const tot = $('cajaTotales'); tot.textContent = '';
+            const card = (k, v, extra) => { const d = el('div', 'caja-card' + (extra ? ' ' + extra : '')); d.appendChild(el('div', 'k', k)); d.appendChild(el('div', 'v', v)); return d; };
+            tot.appendChild(card('Total del día', dinero(c.total), 'total'));
+            ['efectivo', 'debito', 'credito', 'transferencia'].forEach(m => tot.appendChild(card(MEDIO_NOMBRE[m], dinero((c.por_medio || {})[m] || 0))));
+            const bb = $('cajaBarberos'); bb.textContent = '';
+            if (c.es_admin) (c.por_barbero || []).forEach(b => bb.appendChild(card(b.barbero, `${dinero(b.total)} · ${b.atendidos}`)));
+            const avisos = [];
+            if (c.sin_pago) avisos.push(`${c.sin_pago} atendido${c.sin_pago > 1 ? 's' : ''} sin pago registrado`);
+            if (c.sin_marcar) avisos.push(`${c.sin_marcar} reserva${c.sin_marcar > 1 ? 's' : ''} sin marcar asistencia`);
+            if (avisos.length) { $('cajaAviso').className = 'msg error'; $('cajaAviso').textContent = 'Para que cuadre, falta revisar: ' + avisos.join(' y ') + '.'; }
+            const t = $('cajaTabla'); t.textContent = '';
+            const cab = document.createElement('tr');
+            ['Hora', 'Cliente', 'Servicio', 'Con', 'Pago', 'Monto'].forEach(h => cab.appendChild(el('th', null, h)));
+            t.appendChild(cab);
+            if (!c.atenciones.length) { const tr = document.createElement('tr'); const td = el('td', null, 'No hay reservas este día.'); td.colSpan = 6; tr.appendChild(td); t.appendChild(tr); return; }
+            c.atenciones.forEach(a => {
+                const tr = document.createElement('tr');
+                tr.appendChild(el('td', null, a.hora.replace(' hrs', '')));
+                tr.appendChild(el('td', null, a.cliente));
+                tr.appendChild(el('td', null, String(a.servicio).replace(/\s*\(\$[\d.]+\)\s*$/, '')));
+                tr.appendChild(el('td', null, a.barbero));
+                const estado = a.asistencia === 'asistio' ? (a.medio_pago ? MEDIO_NOMBRE[a.medio_pago] : 'Sin pago registrado') : a.asistencia === 'no_asistio' ? 'No asistió' : 'Sin marcar';
+                tr.appendChild(el('td', (a.asistencia === 'asistio' && a.medio_pago) ? null : 'pend', estado));
+                tr.appendChild(el('td', 'm', a.asistencia === 'asistio' && a.monto != null ? dinero(a.monto) : '—'));
+                t.appendChild(tr);
+            });
+        }
+
         function marcarBloque(r) {
             const b = document.querySelector(`.bloque[data-id="${r.id}"]`);
             if (!b) return;
@@ -796,6 +877,27 @@
             const avisoLbl = el('label', 'check'); const aviso = document.createElement('input'); aviso.type = 'checkbox';
             avisoLbl.appendChild(aviso); avisoLbl.appendChild(document.createTextNode('Avisó que no venía'));
             box.appendChild(avisoLbl);
+            const pago = el('div', 'pago-box');
+            pago.appendChild(el('label', null, 'Cómo pagó'));
+            const medios = el('div', 'row');
+            const MEDIOS_LISTA = [['efectivo', 'Efectivo'], ['debito', 'Débito'], ['credito', 'Crédito'], ['transferencia', 'Transferencia']];
+            let medioSel = r.medio_pago || null;
+            const botonesMedio = MEDIOS_LISTA.map(([v, t]) => {
+                const b = el('button', 'ghost medio-btn', t); b.type = 'button'; b.dataset.medio = v;
+                b.addEventListener('click', () => { medioSel = v; botonesMedio.forEach(x => x.setAttribute('aria-pressed', String(x.dataset.medio === medioSel))); });
+                medios.appendChild(b); return b;
+            });
+            pago.appendChild(medios);
+            const montoLbl = el('label', null, 'Monto cobrado'); montoLbl.style.marginTop = '12px';
+            pago.appendChild(montoLbl);
+            const monto = document.createElement('input'); monto.type = 'text'; monto.inputMode = 'numeric';
+            const precioServicio = parseInt(String(r.servicio).replace(/.*\(\$([\d.]+)\).*/, '$1').replace(/\./g, ''), 10);
+            monto.value = r.monto != null ? String(r.monto) : (isNaN(precioServicio) ? '' : String(precioServicio));
+            monto.setAttribute('aria-label', 'Monto cobrado en pesos');
+            pago.appendChild(monto);
+            const guardarPago = el('button', null, 'Guardar pago'); guardarPago.type = 'button';
+            pago.appendChild(guardarPago);
+            box.appendChild(pago);
             const estado = el('p', 'meta', '');
             box.appendChild(estado);
             const hist = el('p', 'meta', '');
@@ -805,6 +907,8 @@
                 no.setAttribute('aria-pressed', String(r.asistencia === 'no_asistio'));
                 avisoLbl.hidden = r.asistencia !== 'no_asistio';
                 aviso.checked = !!r.aviso;
+                pago.hidden = r.asistencia !== 'asistio';
+                botonesMedio.forEach(x => x.setAttribute('aria-pressed', String(x.dataset.medio === medioSel)));
             };
             pintar();
             const cargarHist = async () => {
@@ -834,6 +938,22 @@
             si.addEventListener('click', () => guardar(r.asistencia === 'asistio' ? null : 'asistio', null));
             no.addEventListener('click', () => guardar(r.asistencia === 'no_asistio' ? null : 'no_asistio', false));
             aviso.addEventListener('change', () => guardar('no_asistio', aviso.checked));
+            guardarPago.addEventListener('click', async () => {
+                const valor = parseInt(monto.value.replace(/[^\d]/g, ''), 10);
+                if (!medioSel) { estado.className = 'meta msg error'; estado.textContent = 'Elige cómo pagó el cliente.'; return; }
+                if (isNaN(valor)) { estado.className = 'meta msg error'; estado.textContent = 'Escribe el monto cobrado.'; return; }
+                guardarPago.disabled = true;
+                try {
+                    await rpcAuth('registrar_pago', { p_id: r.id, p_medio: medioSel, p_monto: valor });
+                    r.asistencia = 'asistio'; r.medio_pago = medioSel; r.monto = valor; r.aviso = null;
+                    pintar(); marcarBloque(r);
+                    estado.className = 'meta';
+                    estado.textContent = `Pago guardado: ${dinero(valor)} en ${MEDIO_NOMBRE[medioSel]}.`;
+                } catch (e) {
+                    estado.className = 'meta msg error';
+                    estado.textContent = 'No se pudo guardar el pago. Intenta de nuevo.';
+                } finally { guardarPago.disabled = false; }
+            });
         }
 
         function dibujarCalendario(filas) {
@@ -899,7 +1019,7 @@
                 : `${semana.getDate()} de ${MESES[semana.getMonth()]} al ${fin.getDate()} de ${MESES[fin.getMonth()]} de ${fin.getFullYear()}`;
             try {
                 const token = await tokenVigente();
-                const url = `${SUPABASE_URL}/rest/v1/reservas_web?select=id,fecha,hora,servicio,barbero_id,cliente_nombre,cliente_telefono,cliente_email,cliente_instagram,duracion_min,asistencia,aviso&fecha=gte.${iso(semana)}&fecha=lte.${iso(fin)}&order=fecha.asc,hora.asc`;
+                const url = `${SUPABASE_URL}/rest/v1/reservas_web?select=id,fecha,hora,servicio,barbero_id,cliente_nombre,cliente_telefono,cliente_email,cliente_instagram,duracion_min,asistencia,aviso,medio_pago,monto&fecha=gte.${iso(semana)}&fecha=lte.${iso(fin)}&order=fecha.asc,hora.asc`;
                 const res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}` } });
                 if (!res.ok) throw new Error('No se pudo leer la agenda');
                 const filas = await res.json();
@@ -1014,6 +1134,11 @@
 
         $('reloadBtn').addEventListener('click', cargarAgenda);
         $('adminBtn').addEventListener('click', abrirAdmin);
+        $('cajaBtn').addEventListener('click', abrirCaja);
+        $('cajaVolver').addEventListener('click', cerrarCaja);
+        $('cajaHoy').addEventListener('click', () => { $('cajaFecha').value = iso(new Date()); cargarCaja(); });
+        $('cajaFecha').addEventListener('change', cargarCaja);
+        $('cajaImprimir').addEventListener('click', () => window.print());
         $('volverBtn').addEventListener('click', cerrarAdmin);
         $('guardarReglas').addEventListener('click', async () => {
             $('guardarReglas').disabled = true;
