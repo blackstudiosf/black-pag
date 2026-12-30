@@ -1540,6 +1540,7 @@
         /* Aparición suave al bajar por la página */
         html.rv-js .rv { opacity: 0; }
         html.rv-js .rv-in { animation: rvAparecer 1s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--rv-delay, 0s); }
+        html.rv-js .rv-hecho { animation: none !important; opacity: 1; }
         @keyframes rvAparecer {
             from { opacity: 0; translate: 0 36px; }
             to { opacity: 1; translate: 0 0; }
@@ -2421,7 +2422,8 @@
                     break;
                 }
             }
-            window.location.href = "#reservas";
+            try { history.replaceState(null, '', '#reservas'); } catch (err) {}
+            abrirReservaConServicios();
         }
 
         // --- Selector de servicio ---
@@ -2564,6 +2566,24 @@
 
         document.addEventListener('click', (e) => {
             if (!servicePicker.contains(e.target)) closeServicePicker(false);
+        });
+
+        // Todo botón "Reservar" lleva a la reserva con el menú de servicios ya abierto
+        function abrirReservaConServicios() {
+            const destino = document.getElementById('reservas');
+            if (destino) {
+                destino.querySelectorAll('.rv').forEach(el => { el.classList.remove('rv'); el.classList.add('rv-hecho'); });
+                destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            setTimeout(openServicePicker, 700);
+        }
+        document.addEventListener('click', (e) => {
+            const a = e.target.closest && e.target.closest('a[href="#reservas"]');
+            if (!a) return;
+            e.preventDefault();
+            if (typeof setMenu === 'function') setMenu(false);
+            try { history.replaceState(null, '', '#reservas'); } catch (err) {}
+            abrirReservaConServicios();
         });
 
         buildServicePicker();
