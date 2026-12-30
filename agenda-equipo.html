@@ -168,6 +168,12 @@
         .servicios-fila { border-top: 1px solid var(--line); padding: 14px 0; display: grid; gap: 10px; }
         .servicios-marcas { display: flex; flex-wrap: wrap; gap: 8px 18px; }
         .servicios-fila button { justify-self: start; }
+        .servicio-item, .nuevo-servicio { border-top: 1px solid var(--line); padding: 12px 0; }
+        .servicio-item summary, .nuevo-servicio summary { cursor: pointer; font-weight: 600; }
+        .servicio-form { padding-top: 14px; }
+        .servicio-form textarea, .admin-sec input[type="number"] { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 11px; font: 15px 'Inter', sans-serif; margin-bottom: 14px; }
+        .foto-servicio { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+        .foto-servicio img { width: 120px; height: 90px; object-fit: cover; border: 1px solid var(--line); }
         .admin-sec select, .admin-sec input[type="date"], .admin-sec input[type="email"], .admin-sec input[type="text"] { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 11px; font: 15px 'Inter', sans-serif; margin-bottom: 14px; }
         .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
         .dia-fila { border-top: 1px solid var(--line); padding: 14px 0; }
@@ -441,6 +447,17 @@
             </div>
 
             <div class="admin-sec">
+                <h2>Servicios de la página</h2>
+                <p class="nota">Lo que guardes aquí cambia la sección de servicios y la reserva de la página. Para sacar un servicio, desmarca "Se muestra en la página": las reservas que ya tiene no se pierden. Un servicio nuevo parte sin nadie asignado; márcalo abajo en "Servicios de cada uno".</p>
+                <div id="catalogoLista"></div>
+                <details class="nuevo-servicio" id="nuevoServicio">
+                    <summary>Agregar un servicio</summary>
+                    <div id="nuevoServicioForm"></div>
+                </details>
+                <p class="msg" id="catalogoMsg" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="admin-sec">
                 <h2>Servicios de cada uno</h2>
                 <p class="nota">En la página de reservas, cada persona solo aparece para los servicios que tenga marcados.</p>
                 <div id="serviciosLista"></div>
@@ -639,9 +656,110 @@
             HORAS_ADMIN.forEach(h => { const o = el('option', null, horaTxt(h)); o.value = horaTxt(h); hora.appendChild(o); });
             dibujarBloqueos();
             dibujarEquipo();
+            dibujarCatalogo();
             dibujarServicios();
             cargarNegra();
             cargarSolicitudes();
+        }
+
+        // --- Catálogo de servicios (nombre, precio, duración, foto) ---
+        async function achicarFoto(file) {
+            const url = URL.createObjectURL(file);
+            try {
+                const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = url; });
+                const max = 1200, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+                const c = document.createElement('canvas');
+                c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+            } finally { URL.revokeObjectURL(url); }
+        }
+        async function subirFoto(file) {
+            if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('FORMATO');
+            const blob = await achicarFoto(file).catch(() => null) || file;
+            const token = await tokenVigente();
+            const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+            const res = await fetch(`${SUPABASE_URL}/storage/v1/object/servicios/${ruta}`, {
+                method: 'POST',
+                headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'false' },
+                body: blob
+            });
+            if (!res.ok) throw new Error('SUBIDA');
+            return `${SUPABASE_URL}/storage/v1/object/public/servicios/${ruta}`;
+        }
+        function formServicio(sv, alGuardar) {
+            const caja = el('div', 'servicio-form');
+            const campo = (texto, input) => { const l = el('label', null, texto); caja.appendChild(l); caja.appendChild(input); return input; };
+            const inp = (tipo, valor) => { const i = document.createElement('input'); i.type = tipo; i.value = valor == null ? '' : valor; return i; };
+            const nombre = campo('Nombre', inp('text', sv ? sv.nombre : '')); nombre.maxLength = 60;
+            const desc = document.createElement('textarea'); desc.rows = 2; desc.maxLength = 300; desc.value = sv ? sv.descripcion : '';
+            campo('Descripción', desc);
+            const grid = el('div', 'admin-grid'); caja.appendChild(grid);
+            const enGrid = (texto, input) => { const d = el('div'); d.appendChild(el('label', null, texto)); d.appendChild(input); grid.appendChild(d); return input; };
+            const precio = enGrid('Precio (pesos)', inp('number', sv ? sv.precio : '')); precio.min = 0; precio.step = 500;
+            const dur = enGrid('Duración (minutos)', inp('number', sv ? sv.duracion_min : 60)); dur.min = 15; dur.max = 300; dur.step = 15;
+            const cat = document.createElement('select');
+            [['barberia', 'Barbería y corte'], ['color', 'Color y tratamientos']].forEach(([v, t]) => { const o = el('option', null, t); o.value = v; cat.appendChild(o); });
+            cat.value = sv ? sv.categoria : 'barberia';
+            enGrid('Pestaña', cat);
+            let imagen = sv ? sv.imagen_url : null;
+            const fotoCaja = el('div', 'foto-servicio');
+            const dibujarFoto = () => {
+                fotoCaja.textContent = '';
+                if (imagen) { const im = document.createElement('img'); im.src = imagen; im.alt = ''; fotoCaja.appendChild(im); }
+                const archivo = document.createElement('input'); archivo.type = 'file'; archivo.accept = 'image/jpeg,image/png,image/webp';
+                archivo.setAttribute('aria-label', 'Foto del servicio');
+                archivo.addEventListener('change', async () => {
+                    const f = archivo.files && archivo.files[0]; if (!f) return;
+                    aviso('catalogoMsg', 'Subiendo la foto...', true);
+                    try { imagen = await subirFoto(f); dibujarFoto(); aviso('catalogoMsg', 'Foto lista. Toca Guardar para dejarla en la página.', true); }
+                    catch (e) { aviso('catalogoMsg', e.message === 'FORMATO' ? 'La foto tiene que ser JPG, PNG o WEBP.' : 'No se pudo subir la foto. Intenta de nuevo.', false); }
+                });
+                fotoCaja.appendChild(archivo);
+                if (imagen) {
+                    const quitar = el('button', 'ghost', 'Quitar foto'); quitar.type = 'button';
+                    quitar.addEventListener('click', () => { imagen = null; dibujarFoto(); });
+                    fotoCaja.appendChild(quitar);
+                }
+            };
+            dibujarFoto();
+            caja.appendChild(el('label', null, 'Foto (opcional)'));
+            caja.appendChild(fotoCaja);
+            const l = el('label', 'check'); const visible = document.createElement('input'); visible.type = 'checkbox'; visible.checked = sv ? sv.activo : true;
+            l.appendChild(visible); l.appendChild(document.createTextNode('Se muestra en la página')); caja.appendChild(l);
+            const guardar = el('button', null, sv ? 'Guardar' : 'Agregar servicio'); guardar.type = 'button';
+            guardar.addEventListener('click', async () => {
+                guardar.disabled = true;
+                try {
+                    await rpcAuth('admin_guardar_servicio', {
+                        p_original: sv ? sv.nombre : null, p_nombre: nombre.value.trim(), p_descripcion: desc.value.trim(),
+                        p_precio: Number(precio.value), p_duracion: Number(dur.value), p_categoria: cat.value,
+                        p_imagen_url: imagen, p_activo: visible.checked, p_orden: sv ? sv.orden : null
+                    });
+                    aviso('catalogoMsg', sv ? `Guardado: ${nombre.value.trim()}.` : `Agregado: ${nombre.value.trim()}. Ahora márcalo a quien lo haga en "Servicios de cada uno".`, true);
+                    alGuardar();
+                } catch (e) {
+                    const m = { NOMBRE_INVALIDO: 'Revisa el nombre (entre 2 y 60 letras).', PRECIO_INVALIDO: 'Revisa el precio.', DURACION_INVALIDA: 'La duración va entre 15 y 300 minutos.', YA_EXISTE: 'Ya hay un servicio con ese nombre.', IMAGEN_INVALIDA: 'Vuelve a subir la foto.' };
+                    aviso('catalogoMsg', m[e.code] || 'No se pudo guardar. Intenta de nuevo.', false);
+                } finally { guardar.disabled = false; }
+            });
+            caja.appendChild(el('div', 'row')).appendChild(guardar);
+            return caja;
+        }
+        function dibujarCatalogo() {
+            const lista = $('catalogoLista');
+            lista.textContent = '';
+            (admin.catalogo || []).forEach(sv => {
+                const d = document.createElement('details'); d.className = 'servicio-item';
+                const sum = document.createElement('summary');
+                sum.textContent = `${sv.nombre} · $${Number(sv.precio).toLocaleString('es-CL')} · ${sv.duracion_min} min${sv.activo ? '' : ' · oculto'}`;
+                d.appendChild(sum);
+                d.appendChild(formServicio(sv, cargarAdmin));
+                lista.appendChild(d);
+            });
+            const nuevo = $('nuevoServicioForm');
+            nuevo.textContent = '';
+            nuevo.appendChild(formServicio(null, () => { $('nuevoServicio').open = false; cargarAdmin(); }));
         }
 
         function dibujarServicios() {
