@@ -410,6 +410,17 @@
             </div>
 
             <div class="admin-sec">
+                <h2>ERP (planilla de Google)</h2>
+                <p class="nota">Cuando el barbero marca "Asistió" y guarda cómo pagó, la atención se anota sola en la planilla ERP BLACK 3.0: una fila en Ventas (estado Pendiente) y una en Reservas (estado Atendido), con el medio de pago tal cual. Movimientos y Comisiones siguen como hoy.</p>
+                <label class="check"><input type="checkbox" id="erpActivo"> Anotar en la planilla (encendido)</label>
+                <p class="nota" id="erpEstado"></p>
+                <p class="nota">Comisión de cada barbero en la hoja Ventas:</p>
+                <div id="erpComisiones"></div>
+                <div class="row"><button type="button" id="guardarErp">Guardar</button><button type="button" class="ghost" id="probarErp">Probar conexión</button></div>
+                <p class="msg" id="erpMsg" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="admin-sec">
                 <h2>Horario de la semana</h2>
                 <p class="nota">Toca las horas que se ofrecen cada día. Un día sin horas queda cerrado. "Cierra a las" evita que un servicio largo termine después del cierre.</p>
                 <div id="horarioDias"></div>
@@ -674,6 +685,7 @@
             cargarNegra();
             cargarSolicitudes();
             cargarEncuestas();
+            cargarErp();
         }
 
         // --- Calificaciones de clientes ---
@@ -1553,6 +1565,54 @@
                 aviso('reglasMsg', 'Reglas guardadas.', true);
             } catch (e) { aviso('reglasMsg', 'No se pudieron guardar. Intenta de nuevo.', false); }
             finally { $('guardarReglas').disabled = false; }
+        });
+        // --- ERP ---
+        async function cargarErp() {
+            const est = $('erpEstado'), cont = $('erpComisiones');
+            cont.textContent = '';
+            let d;
+            try { d = await rpcAuth('admin_erp_ver'); } catch (e) { est.textContent = 'No se pudo cargar el estado del ERP.'; return; }
+            $('erpActivo').checked = !!d.activo;
+            const partes = [d.activo ? 'Encendido.' : 'Apagado: no se anota nada en la planilla.'];
+            if (d.enviadas) partes.push(`Atenciones anotadas: ${d.enviadas}.`);
+            if (d.pendientes) partes.push(`Por anotar: ${d.pendientes}.`);
+            if (d.ultimo_error) partes.push(`Último problema: ${d.ultimo_error}`);
+            else if (d.estado) partes.push(d.estado);
+            est.textContent = partes.join(' ');
+            (d.comisiones || []).forEach(c => {
+                const fila = el('div', 'barbero-fila erp-com'); fila.dataset.id = c.barbero_id;
+                fila.appendChild(el('strong', null, c.nombre));
+                const der = el('div', 'row');
+                const pct = document.createElement('input'); pct.type = 'number'; pct.min = '0'; pct.max = '100'; pct.step = '1';
+                pct.value = String(Math.round(Number(c.porcentaje) * 100)); pct.style.width = '80px'; pct.setAttribute('aria-label', `Porcentaje de comisión de ${c.nombre}`);
+                der.appendChild(pct); der.appendChild(el('span', null, '%'));
+                const lbl = el('label', 'check'); const iva = document.createElement('input'); iva.type = 'checkbox'; iva.checked = !!c.sin_iva;
+                lbl.appendChild(iva); lbl.appendChild(document.createTextNode('sobre el precio sin IVA'));
+                der.appendChild(lbl);
+                fila.appendChild(der); cont.appendChild(fila);
+            });
+        }
+        $('guardarErp').addEventListener('click', async () => {
+            const com = [...document.querySelectorAll('#erpComisiones .erp-com')].map(f => {
+                const [pct, iva] = f.querySelectorAll('input');
+                return { barbero_id: Number(f.dataset.id), porcentaje: Number(pct.value) / 100, sin_iva: iva.checked };
+            });
+            if (com.some(c => isNaN(c.porcentaje) || c.porcentaje < 0 || c.porcentaje > 1)) { aviso('erpMsg', 'Cada porcentaje tiene que ir entre 0 y 100.', false); return; }
+            $('guardarErp').disabled = true;
+            try {
+                await rpcAuth('admin_erp_guardar', { p_activo: $('erpActivo').checked, p_comisiones: com });
+                aviso('erpMsg', $('erpActivo').checked ? 'Guardado. Desde ahora cada pago guardado se anota en la planilla.' : 'Guardado. El ERP queda apagado.', true);
+                cargarErp();
+            } catch (e) { aviso('erpMsg', 'No se pudo guardar. Intenta de nuevo.', false); }
+            finally { $('guardarErp').disabled = false; }
+        });
+        $('probarErp').addEventListener('click', async () => {
+            $('probarErp').disabled = true;
+            try {
+                await rpcAuth('admin_erp_probar');
+                aviso('erpMsg', 'Probando la conexión (solo lectura)…', true);
+                setTimeout(() => { cargarErp(); $('probarErp').disabled = false; }, 6000);
+            } catch (e) { aviso('erpMsg', 'No se pudo probar. Intenta de nuevo.', false); $('probarErp').disabled = false; }
         });
         $('guardarResena').addEventListener('click', async () => {
             const url = $('resenaUrl').value.trim();
