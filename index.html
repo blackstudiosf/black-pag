@@ -620,6 +620,7 @@
         }
 
         .time-slot[hidden] { display: none !important; }
+        .time-hint { grid-column: 1 / -1; color: var(--text-muted); font-size: 0.85rem; margin: 6px 0; }
         .no-ig { display: flex !important; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.8rem; letter-spacing: 0 !important; text-transform: none !important; cursor: pointer; }
         .no-ig input { width: 16px; height: 16px; accent-color: #fff; }
         .booking-result {
@@ -1659,13 +1660,7 @@
                         <div class="time-slots-container">
                             <label style="font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); display: block;">4. Selecciona la Hora</label>
                             <div class="time-grid" id="timeGrid">
-                                <div class="time-slot" onclick="selectTimeSlot(this, '10:00 hrs')">10:00 hrs</div>
-                                <div class="time-slot" onclick="selectTimeSlot(this, '11:00 hrs')">11:00 hrs</div>
-                                <div class="time-slot" onclick="selectTimeSlot(this, '12:00 hrs')">12:00 hrs</div>
-                                <div class="time-slot" onclick="selectTimeSlot(this, '16:00 hrs')">16:00 hrs</div>
-                                <div class="time-slot" onclick="selectTimeSlot(this, '17:00 hrs')">17:00 hrs</div>
-                                <div class="time-slot" onclick="selectTimeSlot(this, '18:00 hrs')">18:00 hrs</div>
-                                <div class="time-slot" onclick="selectTimeSlot(this, '19:00 hrs')">19:00 hrs</div>
+                                <p class="time-hint">Elige un día para ver las horas.</p>
                             </div>
                         </div>
                     </div>
@@ -2331,6 +2326,43 @@
             "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
         ];
 
+        let CONFIG = null;
+        function isoDe(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        function horarioDe(d) {
+            if (!CONFIG || !CONFIG.horario) return null;
+            return CONFIG.horario[String(d.getDay() === 0 ? 7 : d.getDay())] || null;
+        }
+        function diaReservable(d) {
+            const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+            if (d < hoy) return false;
+            if (!CONFIG) return true;
+            const limite = new Date(hoy); limite.setDate(limite.getDate() + (CONFIG.dias_adelante || 120));
+            if (d > limite) return false;
+            const h = horarioDe(d);
+            if (!h || !h.horas || !h.horas.length) return false;
+            if ((CONFIG.local_cerrado || []).includes(isoDe(d))) return false;
+            return true;
+        }
+        async function cargarConfig() {
+            try {
+                CONFIG = await rpc('config_publica', {});
+                if (CONFIG && Array.isArray(CONFIG.barberos)) {
+                    const activos = new Set(CONFIG.barberos.map(b => b.id));
+                    CONFIG.barberos.forEach(b => { barberNames[b.id] = b.nombre; });
+                    document.querySelectorAll('.barber-option').forEach(btn => {
+                        btn.hidden = !activos.has(Number(btn.dataset.barbero));
+                    });
+                    if (selectedBarber && !activos.has(selectedBarber)) selectedBarber = null;
+                }
+            } catch (e) {
+                console.error('No se pudo leer la configuración de reservas', e);
+            }
+            renderCalendar();
+            refreshTakenSlots();
+        }
+
         function renderCalendar() {
             calendarDaysGrid.innerHTML = '';
             
@@ -2358,8 +2390,8 @@
 
                 const thisCellDate = new Date(year, month, day);
 
-                // Deshabilitar días pasados
-                if (thisCellDate < new Date(today.getFullYear(), today.getMonth(), today.getDate())) {
+                // Deshabilitar días pasados, cerrados o fuera del plazo para reservar
+                if (!diaReservable(thisCellDate)) {
                     dayCell.classList.add('disabled');
                 } else {
                     dayCell.addEventListener('click', () => {
@@ -2445,35 +2477,47 @@
         serviceSelect.addEventListener('change', () => refreshTakenSlots());
 
         async function refreshTakenSlots() {
-            const slots = document.querySelectorAll('#timeGrid .time-slot');
-            slots.forEach(s => s.classList.remove('taken'));
-            // Sábado: se cierra a las 18:00, no se ofrecen las 18 ni las 19.
-            const esSabado = selectedISO && new Date(selectedISO + 'T12:00:00').getDay() === 6;
-            slots.forEach(s => {
-                const h = parseInt(s.textContent, 10);
-                s.hidden = !!esSabado && h >= 18;
-                if (s.hidden && selectedTime === s.textContent.trim()) {
-                    s.classList.remove('selected');
-                    selectedTime = null;
-                }
-            });
-            if (!selectedBarber || !selectedISO) return;
-            try {
-                const taken = await rpc('horas_ocupadas_dur', { p_barbero: selectedBarber, p_fecha: selectedISO, p_duracion: duracionServicio() }) || [];
-                const set = new Set(taken.map(t => typeof t === 'string' ? t : t.horas_ocupadas_dur));
-                slots.forEach(s => {
-                    const hora = s.textContent.trim();
-                    if (set.has(hora)) {
-                        s.classList.add('taken');
-                        if (selectedTime === hora) {
-                            s.classList.remove('selected');
-                            selectedTime = null;
-                        }
-                    }
-                });
-            } catch (e) {
-                console.error('No se pudieron revisar las horas ocupadas', e);
+            const grid = document.getElementById('timeGrid');
+            if (!selectedISO) {
+                grid.innerHTML = '<p class="time-hint">Elige un día para ver las horas.</p>';
+                selectedTime = null;
+                return;
             }
+            const fecha = new Date(selectedISO + 'T12:00:00');
+            const h = horarioDe(fecha);
+            let horas = h && h.horas ? h.horas.slice() : [];
+            let libres = null;
+            if (selectedBarber) {
+                try {
+                    const filas = await rpc('horas_disponibles', { p_barbero: selectedBarber, p_fecha: selectedISO, p_duracion: duracionServicio() }) || [];
+                    horas = filas.map(f => f.hora);
+                    libres = new Set(filas.filter(f => f.libre).map(f => f.hora));
+                } catch (e) {
+                    console.error('No se pudieron revisar las horas disponibles', e);
+                }
+            }
+            grid.textContent = '';
+            if (!horas.length) {
+                grid.innerHTML = '<p class="time-hint">Ese día no hay horas para reservar.</p>';
+                selectedTime = null;
+                return;
+            }
+            if (!selectedBarber) {
+                const p = document.createElement('p');
+                p.className = 'time-hint';
+                p.textContent = 'Elige con quién te quieres atender para ver qué horas quedan libres.';
+                grid.appendChild(p);
+            }
+            horas.forEach(hora => {
+                const b = document.createElement('div');
+                b.className = 'time-slot';
+                b.textContent = hora;
+                if (libres && !libres.has(hora)) b.classList.add('taken');
+                if (selectedTime === hora && !b.classList.contains('taken')) b.classList.add('selected');
+                b.addEventListener('click', () => selectTimeSlot(b, hora));
+                grid.appendChild(b);
+            });
+            if (selectedTime && !grid.querySelector('.time-slot.selected')) selectedTime = null;
         }
 
         function showBookingResult(kind, text) {
@@ -2547,6 +2591,9 @@
                 if (e.code === 'HORA_OCUPADA') {
                     showBookingResult('error', 'Esa hora ya no alcanza para este servicio. Elige otra, por favor.');
                     refreshTakenSlots();
+                } else if (e.code === 'HORA_INVALIDA') {
+                    showBookingResult('error', 'Esa hora ya no está disponible. Elige otra, por favor.');
+                    refreshTakenSlots();
                 } else if (e.code === 'INSTAGRAM_INVALIDO') {
                     showBookingResult('error', 'Revisa tu usuario de Instagram, o marca "No tengo Instagram".');
                     refreshTakenSlots();
@@ -2561,6 +2608,7 @@
 
         // Inicializar Calendario
         renderCalendar();
+        cargarConfig();
 
         // --- Filtro de Productos ---
         function filterProducts(category) {
