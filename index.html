@@ -1757,9 +1757,9 @@
             translate: 0 calc(var(--fv-scroll, 0) * var(--fv-vel, -0.04px));
             animation: fvFlotar 34s ease-in-out infinite alternate;
         }
-        .fondo-vivo span:nth-child(1) { top: -25vmax; left: -20vmax; background: radial-gradient(circle, rgba(170,176,190,0.20) 0%, rgba(170,176,190,0) 62%); --fv-vel: -0.03px; }
-        .fondo-vivo span:nth-child(2) { top: 30vh; right: -28vmax; background: radial-gradient(circle, rgba(196,146,84,0.15) 0%, rgba(196,146,84,0) 60%); animation-duration: 41s; animation-delay: -12s; --fv-vel: -0.06px; }
-        .fondo-vivo span:nth-child(3) { bottom: -35vmax; left: 5vw; background: radial-gradient(circle, rgba(92,108,140,0.20) 0%, rgba(92,108,140,0) 62%); animation-duration: 47s; animation-delay: -24s; --fv-vel: -0.02px; }
+        .fondo-vivo span:nth-child(1) { top: -25vmax; left: -20vmax; background: radial-gradient(circle, rgba(170,176,190,0.26) 0%, rgba(170,176,190,0) 62%); --fv-vel: -0.03px; }
+        .fondo-vivo span:nth-child(2) { top: 30vh; right: -28vmax; background: radial-gradient(circle, rgba(196,146,84,0.20) 0%, rgba(196,146,84,0) 60%); animation-duration: 41s; animation-delay: -12s; --fv-vel: -0.06px; }
+        .fondo-vivo span:nth-child(3) { bottom: -35vmax; left: 5vw; background: radial-gradient(circle, rgba(92,108,140,0.26) 0%, rgba(92,108,140,0) 62%); animation-duration: 47s; animation-delay: -24s; --fv-vel: -0.02px; }
         .fondo-vivo span:nth-child(4) { top: 10vh; left: 30vw; width: 45vmax; height: 45vmax; background: radial-gradient(circle, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0) 60%); animation-duration: 29s; animation-delay: -6s; --fv-vel: -0.08px; }
         @keyframes fvFlotar {
             0%   { transform: translate3d(0, 0, 0) scale(1); }
@@ -1852,6 +1852,7 @@
         .sp-trigger { background-color: rgba(0,0,0,0.30); border-color: rgba(255,255,255,0.10); border-radius: var(--radio-sm); }
         .sp-trigger:hover, .service-picker.open .sp-trigger { background-color: rgba(255,255,255,0.05); }
         .sp-chevron { border-radius: 50%; }
+        .calendar-nav-btn { border-radius: 10px; }
 
         /* Botones y etiquetas redondeados, con vidrio en los de borde */
         .btn { border-radius: 999px; }
@@ -1894,7 +1895,7 @@
 
         /* Aparición al bajar: entra desenfocado y se aclara, más suave */
         @keyframes rvAparecer {
-            from { opacity: 0; translate: 0 28px; filter: blur(8px); }
+            from { opacity: 0; translate: 0 28px; filter: blur(6px); }
             to { opacity: 1; translate: 0 0; filter: blur(0); }
         }
         html.rv-js .rv-in { animation-duration: 1.2s; }
