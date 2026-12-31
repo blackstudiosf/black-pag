@@ -487,6 +487,17 @@
             </div>
 
             <div class="admin-sec">
+                <h2>Productos de la tienda</h2>
+                <p class="nota">Lo que guardes aquí cambia la sección de productos y el carrito de la página. El precio que se cobra en un pedido es el que está aquí. Para sacarlo un tiempo, desmarca "Se muestra en la página". "Quitar de la tienda" lo borra; si ya tiene pedidos, solo lo oculta para que esos pedidos no pierdan el dato.</p>
+                <div id="productosLista"></div>
+                <details class="nuevo-servicio" id="nuevoProducto">
+                    <summary>Agregar un producto</summary>
+                    <div id="nuevoProductoForm"></div>
+                </details>
+                <p class="msg" id="productosMsg" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="admin-sec">
                 <h2>Servicios de cada uno</h2>
                 <p class="nota">En la página de reservas, cada persona solo aparece para los servicios que tenga marcados.</p>
                 <div id="serviciosLista"></div>
@@ -686,6 +697,7 @@
             dibujarBloqueos();
             dibujarEquipo();
             dibujarCatalogo();
+            cargarProductosAdmin();
             dibujarServicios();
             cargarNegra();
             cargarSolicitudes();
@@ -738,11 +750,11 @@
                 return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
             } finally { URL.revokeObjectURL(url); }
         }
-        async function subirFoto(file) {
+        async function subirFoto(file, carpeta) {
             if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('FORMATO');
             const blob = await achicarFoto(file).catch(() => null) || file;
             const token = await tokenVigente();
-            const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+            const ruta = `${carpeta || ''}${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
             const res = await fetch(`${SUPABASE_URL}/storage/v1/object/servicios/${ruta}`, {
                 method: 'POST',
                 headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'false' },
@@ -824,6 +836,108 @@
             const nuevo = $('nuevoServicioForm');
             nuevo.textContent = '';
             nuevo.appendChild(formServicio(null, () => { $('nuevoServicio').open = false; cargarAdmin(); }));
+        }
+
+        // --- Productos de la tienda (nombre, marca, tamaño, precio, foto) ---
+        const CATEGORIAS_PRODUCTO = [['cabello', 'Cabello'], ['barba', 'Barba'], ['styling', 'Peinado'], ['cuidado', 'Cuidado personal']];
+        function fotoVista(u) {
+            u = String(u || '');
+            if (/^imagenes\/[A-Za-z0-9._\/-]+$/.test(u)) return u;
+            if (u.indexOf(SUPABASE_URL + '/storage/v1/object/public/') === 0) return u;
+            return '';
+        }
+        function formProducto(pr, alGuardar) {
+            const caja = el('div', 'servicio-form');
+            const campo = (texto, input) => { caja.appendChild(el('label', null, texto)); caja.appendChild(input); return input; };
+            const inp = (tipo, valor) => { const i = document.createElement('input'); i.type = tipo; i.value = valor == null ? '' : valor; return i; };
+            const nombre = campo('Nombre', inp('text', pr ? pr.nombre : '')); nombre.maxLength = 80;
+            const desc = document.createElement('textarea'); desc.rows = 3; desc.maxLength = 400; desc.value = pr ? pr.descripcion : '';
+            campo('Descripción', desc);
+            const grid = el('div', 'admin-grid'); caja.appendChild(grid);
+            const enGrid = (texto, input) => { const d = el('div'); d.appendChild(el('label', null, texto)); d.appendChild(input); grid.appendChild(d); return input; };
+            const precio = enGrid('Precio (pesos)', inp('number', pr ? pr.precio : '')); precio.min = 1; precio.step = 10;
+            const cat = document.createElement('select');
+            CATEGORIAS_PRODUCTO.forEach(([v, t]) => { const o = el('option', null, t); o.value = v; cat.appendChild(o); });
+            cat.value = pr ? pr.categoria : 'cabello';
+            enGrid('Filtro en la página', cat);
+            const marca = enGrid('Marca', inp('text', pr ? pr.marca : '')); marca.maxLength = 60; marca.placeholder = 'Ej. Slick Gorilla';
+            const tam = enGrid('Tamaño', inp('text', pr ? pr.tamano : '')); tam.maxLength = 40; tam.placeholder = 'Ej. 200 ml';
+            let imagen = pr ? pr.imagen_url : null;
+            const fotoCaja = el('div', 'foto-servicio');
+            const dibujarFoto = () => {
+                fotoCaja.textContent = '';
+                const vista = fotoVista(imagen);
+                if (vista) { const im = document.createElement('img'); im.src = vista; im.alt = ''; fotoCaja.appendChild(im); }
+                const archivo = document.createElement('input'); archivo.type = 'file'; archivo.accept = 'image/jpeg,image/png,image/webp';
+                archivo.setAttribute('aria-label', 'Foto del producto');
+                archivo.addEventListener('change', async () => {
+                    const f = archivo.files && archivo.files[0]; if (!f) return;
+                    aviso('productosMsg', 'Subiendo la foto...', true);
+                    try { imagen = await subirFoto(f, 'productos/'); dibujarFoto(); aviso('productosMsg', 'Foto lista. Toca Guardar para dejarla en la página.', true); }
+                    catch (e) { aviso('productosMsg', e.message === 'FORMATO' ? 'La foto tiene que ser JPG, PNG o WEBP.' : 'No se pudo subir la foto. Intenta de nuevo.', false); }
+                });
+                fotoCaja.appendChild(archivo);
+                if (imagen) {
+                    const sinFoto = el('button', 'ghost', 'Quitar foto'); sinFoto.type = 'button';
+                    sinFoto.addEventListener('click', () => { imagen = null; dibujarFoto(); });
+                    fotoCaja.appendChild(sinFoto);
+                }
+            };
+            dibujarFoto();
+            caja.appendChild(el('label', null, 'Foto (opcional)'));
+            caja.appendChild(fotoCaja);
+            const l = el('label', 'check'); const visible = document.createElement('input'); visible.type = 'checkbox'; visible.checked = pr ? pr.activo : true;
+            l.appendChild(visible); l.appendChild(document.createTextNode('Se muestra en la página')); caja.appendChild(l);
+            const fila = el('div', 'row'); caja.appendChild(fila);
+            const guardar = el('button', null, pr ? 'Guardar' : 'Agregar producto'); guardar.type = 'button';
+            guardar.addEventListener('click', async () => {
+                guardar.disabled = true;
+                try {
+                    await rpcAuth('admin_guardar_producto', {
+                        p_id: pr ? pr.id : null, p_nombre: nombre.value.trim(), p_marca: marca.value.trim(), p_categoria: cat.value,
+                        p_tamano: tam.value.trim(), p_descripcion: desc.value.trim(), p_precio: Number(precio.value),
+                        p_imagen_url: imagen, p_activo: visible.checked
+                    });
+                    aviso('productosMsg', pr ? `Guardado: ${nombre.value.trim()}.` : `Agregado: ${nombre.value.trim()}.`, true);
+                    alGuardar();
+                } catch (e) {
+                    const m = { NOMBRE_INVALIDO: 'Revisa el nombre (entre 2 y 80 letras).', PRECIO_INVALIDO: 'Revisa el precio.', YA_EXISTE: 'Ya hay un producto con ese nombre.', IMAGEN_INVALIDA: 'Vuelve a subir la foto.' };
+                    aviso('productosMsg', m[e.code] || 'No se pudo guardar. Intenta de nuevo.', false);
+                } finally { guardar.disabled = false; }
+            });
+            fila.appendChild(guardar);
+            if (pr) {
+                const sacar = el('button', 'ghost', 'Quitar de la tienda'); sacar.type = 'button';
+                sacar.addEventListener('click', async () => {
+                    if (!confirm(`¿Quitar "${pr.nombre}" de la tienda?`)) return;
+                    sacar.disabled = true;
+                    try {
+                        const r = await rpcAuth('admin_quitar_producto', { p_id: pr.id });
+                        aviso('productosMsg', r === 'oculto' ? `${pr.nombre} ya tiene pedidos, así que quedó oculto en la página.` : `Quitado: ${pr.nombre}.`, true);
+                        cargarProductosAdmin();
+                    } catch (e) { aviso('productosMsg', 'No se pudo quitar. Intenta de nuevo.', false); sacar.disabled = false; }
+                });
+                fila.appendChild(sacar);
+            }
+            return caja;
+        }
+        async function cargarProductosAdmin() {
+            const lista = $('productosLista');
+            let productos;
+            try { productos = await rpcAuth('admin_productos') || []; }
+            catch (e) { lista.textContent = ''; lista.appendChild(el('p', 'nota', 'No se pudieron cargar los productos.')); return; }
+            lista.textContent = '';
+            productos.forEach(pr => {
+                const d = document.createElement('details'); d.className = 'servicio-item';
+                const sum = document.createElement('summary');
+                sum.textContent = `${pr.nombre} · $${Number(pr.precio).toLocaleString('es-CL')}${pr.activo ? '' : ' · oculto'}`;
+                d.appendChild(sum);
+                d.appendChild(formProducto(pr, cargarProductosAdmin));
+                lista.appendChild(d);
+            });
+            const nuevo = $('nuevoProductoForm');
+            nuevo.textContent = '';
+            nuevo.appendChild(formProducto(null, () => { $('nuevoProducto').open = false; cargarProductosAdmin(); }));
         }
 
         function dibujarServicios() {

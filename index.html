@@ -3416,17 +3416,18 @@
         cargarConfig();
 
         // --- Filtro de Productos ---
+        let filtroProductos = 'all';
         function filterProducts(category) {
-            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
-
-            const products = document.querySelectorAll('.products-grid .product-card');
-            products.forEach(prod => {
-                if(category === 'all' || prod.dataset.category === category) {
-                    prod.style.display = 'block';
-                } else {
-                    prod.style.display = 'none';
-                }
+            filtroProductos = category;
+            if (typeof event !== 'undefined' && event && event.target && event.target.classList && event.target.classList.contains('filter-btn')) {
+                document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+                event.target.classList.add('active');
+            }
+            aplicarFiltroProductos();
+        }
+        function aplicarFiltroProductos() {
+            document.querySelectorAll('.products-grid .product-card').forEach(prod => {
+                prod.style.display = (filtroProductos === 'all' || prod.dataset.category === filtroProductos) ? 'block' : 'none';
             });
         }
 
@@ -3650,6 +3651,54 @@
             addToCart(currentModalProduct.name, currentModalProduct.price);
             closeModal();
         }
+
+        // --- Productos desde Administración (tabla productos_web) ---
+        // Si no se pueden leer, quedan los productos escritos en esta página.
+        const NOMBRE_CATEGORIA = { cabello: 'Cabello', barba: 'Barba', styling: 'Peinado', cuidado: 'Cuidado personal' };
+        function fotoProducto(u) {
+            u = String(u || '');
+            if (/^imagenes\/[A-Za-z0-9._\/-]+$/.test(u)) return u;
+            if (u.indexOf(SUPABASE_URL + '/storage/v1/object/public/') === 0 && /^https:\/\/[^\s<>"']+$/.test(u)) return u;
+            return 'imagenes/logo-black.svg';
+        }
+        function tarjetaProducto(p) {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            card.dataset.category = p.categoria;
+            const caja = document.createElement('div'); caja.className = 'product-image';
+            const img = document.createElement('img'); img.src = fotoProducto(p.imagen_url); img.alt = p.nombre; img.loading = 'lazy';
+            caja.appendChild(img);
+            const info = document.createElement('div'); info.className = 'product-info';
+            const cat = document.createElement('div'); cat.className = 'product-category';
+            cat.textContent = [p.marca, NOMBRE_CATEGORIA[p.categoria], p.tamano].filter(Boolean).join(' · ');
+            const tit = document.createElement('h3'); tit.className = 'product-title'; tit.textContent = p.nombre;
+            const desc = document.createElement('p'); desc.className = 'product-desc'; desc.textContent = p.descripcion || '';
+            const precio = document.createElement('div'); precio.className = 'product-price'; precio.textContent = p.precio_txt;
+            const acc = document.createElement('div'); acc.className = 'product-actions';
+            const ver = document.createElement('button'); ver.className = 'btn btn-outline'; ver.type = 'button'; ver.textContent = 'VER';
+            ver.addEventListener('click', () => openProductModal(p.nombre, p.precio_txt, p.descripcion || ''));
+            const comprar = document.createElement('button'); comprar.className = 'btn btn-primary'; comprar.type = 'button'; comprar.textContent = 'COMPRAR';
+            comprar.addEventListener('click', () => addToCart(escHtml(p.nombre), p.precio_txt));
+            acc.append(ver, comprar);
+            info.append(cat, tit, desc, precio, acc);
+            card.append(caja, info);
+            return card;
+        }
+        async function cargarProductos() {
+            let lista;
+            try { lista = await rpc('productos_publicos', {}); } catch (e) { return; }
+            if (!Array.isArray(lista)) return;
+            const grid = document.querySelector('#productos .products-grid');
+            if (!grid) return;
+            grid.textContent = '';
+            lista.forEach(p => grid.appendChild(tarjetaProducto(p)));
+            aplicarFiltroProductos();
+            // El carrito guardado toma los precios actuales
+            let cambio = false;
+            cart.forEach(i => { const p = lista.find(x => x.nombre === i.name); if (p && p.precio !== i.price) { i.price = p.precio; cambio = true; } });
+            if (cambio) updateCart();
+        }
+        cargarProductos();
     </script>
     <script>
 fetch("secciones/contacto.html")
