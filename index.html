@@ -3667,6 +3667,7 @@
             card.dataset.category = p.categoria;
             const caja = document.createElement('div'); caja.className = 'product-image';
             const img = document.createElement('img'); img.src = fotoProducto(p.imagen_url); img.alt = p.nombre; img.loading = 'lazy';
+            if (img.getAttribute('src') === 'imagenes/logo-black.svg') { img.style.objectFit = 'contain'; img.style.padding = '22%'; }
             caja.appendChild(img);
             const info = document.createElement('div'); info.className = 'product-info';
             const cat = document.createElement('div'); cat.className = 'product-category';
