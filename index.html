@@ -2,6 +2,32 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <script>
+        // La página siempre abre desde arriba (portada), aunque se recargue o la dirección traiga #seccion
+        (function () {
+            try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+            // Única excepción: el botón "Reservar otra hora" de mi-hora.html abre index.html?ir=reservas
+            var ir = null;
+            try { ir = new URLSearchParams(location.search).get('ir'); } catch (e) {}
+            window.irASeccion = (ir === 'reservas') ? ir : null;
+            try { if (location.hash || ir) history.replaceState(null, '', location.pathname); } catch (e) {}
+            var tocado = !!window.irASeccion;
+            function arriba() {
+                if (tocado) return;
+                var html = document.documentElement, antes = html.style.scrollBehavior;
+                html.style.scrollBehavior = 'auto';
+                window.scrollTo(0, 0);
+                html.style.scrollBehavior = antes;
+            }
+            ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) {
+                window.addEventListener(ev, function () { tocado = true; }, { once: true, passive: true });
+            });
+            arriba();
+            document.addEventListener('DOMContentLoaded', arriba);
+            window.addEventListener('load', function () { arriba(); setTimeout(arriba, 0); });
+            window.addEventListener('pageshow', function (e) { if (e.persisted) { tocado = false; arriba(); } });
+        })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BLACK — Salón de Peluquería</title>
     <link rel="icon" href="/favicon.ico" sizes="any">
@@ -1920,7 +1946,7 @@
             
             <ul class="nav-links" id="navLinks">
                 <li><a href="#servicios"><span class="nav-num">01</span>Servicios</a></li>
-                <li><a href="#productos"><span class="nav-num">02</span>Black By Eduardo Bravo</a></li>
+                <li><a href="#productos"><span class="nav-num">02</span>Productos</a></li>
                 <!-- <li><a href="#ropa"><span class="nav-num">03</span>Ropa</a></li> -->
                 <li><a href="#nosotros"><span class="nav-num">03</span>Nosotros</a></li>
                 <!-- <li><a href="#galeria"><span class="nav-num">04</span>Galería</a></li> -->
@@ -3641,8 +3667,8 @@ fetch("secciones/servicios.html")
     .then(data => {
         document.getElementById("servicios-container").innerHTML = data;
         if (window.aplicarServicios) window.aplicarServicios();
-        // Si la página se abrió con un enlace a una sección (#reservas), ir ahí ahora que la página ya tiene su alto final
-        try { const t = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); } catch (e) {}
+        // Si se abrió desde "Reservar otra hora" (index.html?ir=reservas), ir a la reserva ahora que la página ya tiene su alto final
+        try { const t = window.irASeccion && document.getElementById(window.irASeccion); if (t) t.scrollIntoView(); } catch (e) {}
     })
     .catch(error => {
         console.error("Error al cargar servicios:", error);
