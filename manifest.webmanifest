@@ -1,0 +1,15 @@
+{
+  "name": "Black by Eduardo Bravo",
+  "short_name": "Black",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "icons": [
+    { "src": "/imagenes/icono/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/imagenes/icono/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/imagenes/icono/icono-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
