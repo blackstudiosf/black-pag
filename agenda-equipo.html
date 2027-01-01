@@ -204,6 +204,9 @@
         .negra-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 12px 0; flex-wrap: wrap; }
         .negra-item .det { color: var(--muted); font-size: .85rem; }
         .pago-box { margin-top: 14px; border: 1px solid var(--line); padding: 14px; }
+        .propina-box { margin: 0 0 12px; }
+        .propina-box .check { margin: 0 0 10px; }
+        .propina-calc { color: var(--muted); font-size: .8rem; margin: -4px 0 0; }
         .pago-box input[type="text"] { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 11px; font: 16px 'Inter', sans-serif; margin: 0 0 12px; }
         .medio-btn { padding: 9px 12px; font-size: .75rem; }
         .medio-btn[aria-pressed="true"] { background: var(--white); color: var(--bg); border-color: var(--white); }
@@ -416,7 +419,7 @@
 
             <div class="admin-sec">
                 <h2>ERP (planilla de Google)</h2>
-                <p class="nota">Cuando el barbero marca "Asistió" y guarda cómo pagó, la atención se anota sola en la planilla ERP BLACK 3.0: una fila en Ventas (estado Pendiente) y una en Reservas (estado Atendido), con el medio de pago tal cual. Movimientos y Comisiones siguen como hoy.</p>
+                <p class="nota">Cuando el barbero marca "Asistió" y guarda cómo pagó, la atención se anota sola en la planilla ERP BLACK 3.0: una fila en Ventas (estado Pendiente) y una en Reservas (estado Atendido), con el medio de pago tal cual. Si dejó propina, queda escrita en Observación con lo que le toca al barbero después del 2,19% de la máquina. Movimientos y Comisiones siguen como hoy.</p>
                 <label class="check"><input type="checkbox" id="erpActivo"> Anotar en la planilla (encendido)</label>
                 <p class="nota" id="erpEstado"></p>
                 <p class="nota">Comisión de cada barbero en la hoja Ventas:</p>
@@ -1161,17 +1164,21 @@
             const card = (k, v, extra) => { const d = el('div', 'caja-card' + (extra ? ' ' + extra : '')); d.appendChild(el('div', 'k', k)); d.appendChild(el('div', 'v', v)); return d; };
             tot.appendChild(card('Total del día', dinero(c.total), 'total'));
             ['efectivo', 'debito', 'credito', 'transferencia'].forEach(m => tot.appendChild(card(MEDIO_NOMBRE[m], dinero((c.por_medio || {})[m] || 0))));
+            if (c.propinas) {
+                tot.appendChild(card('Propinas', dinero(c.propinas)));
+                tot.appendChild(card('Propinas para el equipo', dinero(c.propinas_neta) + (c.propinas_comision ? ` (−${dinero(c.propinas_comision)} máquina)` : '')));
+            }
             const bb = $('cajaBarberos'); bb.textContent = '';
-            if (c.es_admin) (c.por_barbero || []).forEach(b => bb.appendChild(card(b.barbero, `${dinero(b.total)} · ${b.atendidos}`)));
+            if (c.es_admin) (c.por_barbero || []).forEach(b => bb.appendChild(card(b.barbero, `${dinero(b.total)} · ${b.atendidos}` + (b.propina_neta ? ` · propina ${dinero(b.propina_neta)}` : ''))));
             const avisos = [];
             if (c.sin_pago) avisos.push(`${c.sin_pago} atendido${c.sin_pago > 1 ? 's' : ''} sin pago registrado`);
             if (c.sin_marcar) avisos.push(`${c.sin_marcar} reserva${c.sin_marcar > 1 ? 's' : ''} sin marcar asistencia`);
             if (avisos.length) { $('cajaAviso').className = 'msg error'; $('cajaAviso').textContent = 'Para que cuadre, falta revisar: ' + avisos.join(' y ') + '.'; }
             const t = $('cajaTabla'); t.textContent = '';
             const cab = document.createElement('tr');
-            ['Hora', 'Cliente', 'Servicio', 'Con', 'Pago', 'Monto'].forEach(h => cab.appendChild(el('th', null, h)));
+            ['Hora', 'Cliente', 'Servicio', 'Con', 'Pago', 'Monto', 'Propina'].forEach(h => cab.appendChild(el('th', null, h)));
             t.appendChild(cab);
-            if (!c.atenciones.length) { const tr = document.createElement('tr'); const td = el('td', null, 'No hay reservas este día.'); td.colSpan = 6; tr.appendChild(td); t.appendChild(tr); return; }
+            if (!c.atenciones.length) { const tr = document.createElement('tr'); const td = el('td', null, 'No hay reservas este día.'); td.colSpan = 7; tr.appendChild(td); t.appendChild(tr); return; }
             c.atenciones.forEach(a => {
                 const tr = document.createElement('tr');
                 tr.appendChild(el('td', null, a.hora.replace(' hrs', '')));
@@ -1181,6 +1188,7 @@
                 const estado = a.asistencia === 'asistio' ? (a.medio_pago ? MEDIO_NOMBRE[a.medio_pago] : 'Sin pago registrado') : a.asistencia === 'no_asistio' ? 'No asistió' : 'Sin marcar';
                 tr.appendChild(el('td', (a.asistencia === 'asistio' && a.medio_pago) ? null : 'pend', estado));
                 tr.appendChild(el('td', 'm', a.asistencia === 'asistio' && a.monto != null ? dinero(a.monto) : '—'));
+                tr.appendChild(el('td', 'm', a.asistencia === 'asistio' && a.propina ? dinero(a.propina) + (a.propina_comision ? ` (queda ${dinero(a.propina_neta)})` : '') : '—'));
                 t.appendChild(tr);
             });
         }
@@ -1279,7 +1287,7 @@
             let medioSel = r.medio_pago || null;
             const botonesMedio = MEDIOS_LISTA.map(([v, t]) => {
                 const b = el('button', 'ghost medio-btn', t); b.type = 'button'; b.dataset.medio = v;
-                b.addEventListener('click', () => { medioSel = v; botonesMedio.forEach(x => x.setAttribute('aria-pressed', String(x.dataset.medio === medioSel))); });
+                b.addEventListener('click', () => { medioSel = v; botonesMedio.forEach(x => x.setAttribute('aria-pressed', String(x.dataset.medio === medioSel))); calcPropina(); });
                 medios.appendChild(b); return b;
             });
             pago.appendChild(medios);
@@ -1290,6 +1298,38 @@
             monto.value = r.monto != null ? String(r.monto) : (isNaN(precioServicio) ? '' : String(precioServicio));
             monto.setAttribute('aria-label', 'Monto cobrado en pesos');
             pago.appendChild(monto);
+            // Propina: la máquina Point (débito o crédito) cobra una comisión que se descuenta de la propina.
+            const propBox = el('div', 'propina-box');
+            const propLbl = el('label', 'check'); const propChk = document.createElement('input'); propChk.type = 'checkbox';
+            propLbl.appendChild(propChk); propLbl.appendChild(document.createTextNode('Dejó propina'));
+            propBox.appendChild(propLbl);
+            const propZona = el('div');
+            const propMontoLbl = el('label', null, 'Monto de la propina');
+            const propMonto = document.createElement('input'); propMonto.type = 'text'; propMonto.inputMode = 'numeric';
+            propMonto.setAttribute('aria-label', 'Monto de la propina en pesos'); propMonto.placeholder = 'Ej: 2000';
+            const propCalc = el('p', 'propina-calc', '');
+            propZona.appendChild(propMontoLbl); propZona.appendChild(propMonto); propZona.appendChild(propCalc);
+            propBox.appendChild(propZona);
+            pago.appendChild(propBox);
+            const COMISION_PCT = 2.19;
+            const valorPropina = () => { const v = parseInt(propMonto.value.replace(/[^\d]/g, ''), 10); return isNaN(v) ? null : v; };
+            function calcPropina() {
+                propZona.hidden = !propChk.checked;
+                const v = valorPropina();
+                if (!propChk.checked || !v) { propCalc.textContent = ''; return; }
+                if (medioSel === 'debito' || medioSel === 'credito') {
+                    const com = Math.round(v * COMISION_PCT / 100);
+                    propCalc.textContent = `Comisión de la máquina (2,19%): ${dinero(com)}. Queda para el barbero: ${dinero(v - com)}.`;
+                } else if (medioSel) {
+                    propCalc.textContent = `En ${MEDIO_NOMBRE[medioSel].toLowerCase()} no hay comisión: queda completa para el barbero.`;
+                } else {
+                    propCalc.textContent = 'Con débito o crédito se descuenta el 2,19% de la máquina.';
+                }
+            }
+            if (r.propina) { propChk.checked = true; propMonto.value = String(r.propina); }
+            propChk.addEventListener('change', () => { calcPropina(); if (propChk.checked) propMonto.focus(); });
+            propMonto.addEventListener('input', calcPropina);
+            calcPropina();
             const guardarPago = el('button', null, 'Guardar pago'); guardarPago.type = 'button';
             pago.appendChild(guardarPago);
             box.appendChild(pago);
@@ -1337,13 +1377,17 @@
                 const valor = parseInt(monto.value.replace(/[^\d]/g, ''), 10);
                 if (!medioSel) { estado.className = 'meta msg error'; estado.textContent = 'Elige cómo pagó el cliente.'; return; }
                 if (isNaN(valor)) { estado.className = 'meta msg error'; estado.textContent = 'Escribe el monto cobrado.'; return; }
+                const prop = propChk.checked ? valorPropina() : null;
+                if (propChk.checked && !prop) { estado.className = 'meta msg error'; estado.textContent = 'Escribe cuánta propina dejó, o desmarca "Dejó propina".'; return; }
                 guardarPago.disabled = true;
                 try {
-                    await rpcAuth('registrar_pago', { p_id: r.id, p_medio: medioSel, p_monto: valor });
+                    const res = await rpcAuth('registrar_pago', { p_id: r.id, p_medio: medioSel, p_monto: valor, p_propina: prop });
                     r.asistencia = 'asistio'; r.medio_pago = medioSel; r.monto = valor; r.aviso = null;
+                    r.propina = res && res.propina != null ? res.propina : null; r.propina_neta = res && res.neta != null ? res.neta : null;
                     pintar(); marcarBloque(r);
                     estado.className = 'meta';
-                    estado.textContent = `Pago guardado: ${dinero(valor)} en ${MEDIO_NOMBRE[medioSel]}.`;
+                    estado.textContent = `Pago guardado: ${dinero(valor)} en ${MEDIO_NOMBRE[medioSel]}.`
+                        + (r.propina ? ` Propina ${dinero(r.propina)}, queda ${dinero(r.propina_neta)} para el barbero.` : '');
                 } catch (e) {
                     estado.className = 'meta msg error';
                     estado.textContent = 'No se pudo guardar el pago. Intenta de nuevo.';
@@ -1414,7 +1458,7 @@
                 : `${semana.getDate()} de ${MESES[semana.getMonth()]} al ${fin.getDate()} de ${MESES[fin.getMonth()]} de ${fin.getFullYear()}`;
             try {
                 const token = await tokenVigente();
-                const url = `${SUPABASE_URL}/rest/v1/reservas_web?select=id,fecha,hora,servicio,barbero_id,cliente_nombre,cliente_telefono,cliente_email,cliente_instagram,duracion_min,asistencia,aviso,medio_pago,monto&fecha=gte.${iso(semana)}&fecha=lte.${iso(fin)}&order=fecha.asc,hora.asc`;
+                const url = `${SUPABASE_URL}/rest/v1/reservas_web?select=id,fecha,hora,servicio,barbero_id,cliente_nombre,cliente_telefono,cliente_email,cliente_instagram,duracion_min,asistencia,aviso,medio_pago,monto,propina,propina_neta&fecha=gte.${iso(semana)}&fecha=lte.${iso(fin)}&order=fecha.asc,hora.asc`;
                 const res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${token}` } });
                 if (!res.ok) throw new Error('No se pudo leer la agenda');
                 const filas = await res.json();
