@@ -407,6 +407,23 @@
             </div>
 
             <div class="admin-sec">
+                <h2>Comisión de la máquina en propinas</h2>
+                <p class="nota">Cuando el cliente paga con la máquina Point, este porcentaje se descuenta de la propina antes de pasársela al barbero. En efectivo o transferencia la propina queda completa. Si Mercado Pago cambia sus tasas, cámbialas aquí.</p>
+                <div class="admin-grid">
+                    <div>
+                        <label for="tasaDebito">Débito (%)</label>
+                        <input type="text" id="tasaDebito" inputmode="decimal" placeholder="Ej: 1,99">
+                    </div>
+                    <div>
+                        <label for="tasaCredito">Crédito (%)</label>
+                        <input type="text" id="tasaCredito" inputmode="decimal" placeholder="Ej: 2,59">
+                    </div>
+                </div>
+                <div class="row"><button type="button" id="guardarTasas">Guardar porcentajes</button></div>
+                <p class="msg" id="tasasMsg" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="admin-sec">
                 <h2>Calificaciones de clientes</h2>
                 <p class="nota">Cuando marcan "Asistió", al cliente le llega un correo para calificar con estrellas del 1 al 5 la atención y su corte, dejar un comentario y una reseña en Google.</p>
                 <div id="encResumen"></div>
@@ -419,7 +436,7 @@
 
             <div class="admin-sec">
                 <h2>ERP (planilla de Google)</h2>
-                <p class="nota">Cuando el barbero marca "Asistió" y guarda cómo pagó, la atención se anota sola en la planilla ERP BLACK 3.0: una fila en Ventas (estado Pendiente) y una en Reservas (estado Atendido), con el medio de pago tal cual. Si dejó propina, queda escrita en Observación con lo que le toca al barbero después del 2,19% de la máquina. Movimientos y Comisiones siguen como hoy.</p>
+                <p class="nota">Cuando el barbero marca "Asistió" y guarda cómo pagó, la atención se anota sola en la planilla ERP BLACK 3.0: una fila en Ventas (estado Pendiente) y una en Reservas (estado Atendido), con el medio de pago tal cual. Si dejó propina, queda escrita en Observación con lo que le toca al barbero después de la comisión de la máquina. Movimientos y Comisiones siguen como hoy.</p>
                 <label class="check"><input type="checkbox" id="erpActivo"> Anotar en la planilla (encendido)</label>
                 <p class="nota" id="erpEstado"></p>
                 <p class="nota">Comisión de cada barbero en la hoja Ventas:</p>
@@ -694,6 +711,17 @@
             cargarSolicitudes();
             cargarEncuestas();
             cargarErp();
+            cargarTasasAdmin();
+        }
+
+        // --- Comisión de la máquina en propinas (débito y crédito) ---
+        const pctTxt = n => String(n).replace('.', ',');
+        const pctNum = t => { const v = parseFloat(String(t).trim().replace(',', '.')); return isNaN(v) ? null : v; };
+        async function cargarTasasAdmin() {
+            try {
+                const t = await rpcAuth('tasas_propina');
+                $('tasaDebito').value = pctTxt(t.debito); $('tasaCredito').value = pctTxt(t.credito);
+            } catch (e) { aviso('tasasMsg', 'No se pudieron cargar los porcentajes.', false); }
         }
 
         // --- Calificaciones de clientes ---
@@ -1268,6 +1296,7 @@
             return r.asistencia === 'asistio' ? base + ' · Asistió' : r.asistencia === 'no_asistio' ? base + ' · Faltó' : base;
         }
 
+        let tasasPropina = null;
         async function dibujarAsistencia(r) {
             const box = $('modalAsistencia');
             box.textContent = '';
@@ -1311,19 +1340,22 @@
             propZona.appendChild(propMontoLbl); propZona.appendChild(propMonto); propZona.appendChild(propCalc);
             propBox.appendChild(propZona);
             pago.appendChild(propBox);
-            const COMISION_PCT = 2.19;
+            if (!tasasPropina) { try { tasasPropina = await rpcAuth('tasas_propina'); } catch (e) { tasasPropina = null; } }
             const valorPropina = () => { const v = parseInt(propMonto.value.replace(/[^\d]/g, ''), 10); return isNaN(v) ? null : v; };
             function calcPropina() {
                 propZona.hidden = !propChk.checked;
                 const v = valorPropina();
                 if (!propChk.checked || !v) { propCalc.textContent = ''; return; }
-                if (medioSel === 'debito' || medioSel === 'credito') {
-                    const com = Math.round(v * COMISION_PCT / 100);
-                    propCalc.textContent = `Comisión de la máquina (2,19%): ${dinero(com)}. Queda para el barbero: ${dinero(v - com)}.`;
+                if ((medioSel === 'debito' || medioSel === 'credito') && tasasPropina) {
+                    const pct = Number(tasasPropina[medioSel]);
+                    const com = Math.round(v * pct / 100);
+                    propCalc.textContent = `Comisión de la máquina (${String(pct).replace('.', ',')}%): ${dinero(com)}. Queda para el barbero: ${dinero(v - com)}.`;
+                } else if (medioSel === 'debito' || medioSel === 'credito') {
+                    propCalc.textContent = 'Se descontará la comisión de la máquina al guardar.';
                 } else if (medioSel) {
                     propCalc.textContent = `En ${MEDIO_NOMBRE[medioSel].toLowerCase()} no hay comisión: queda completa para el barbero.`;
                 } else {
-                    propCalc.textContent = 'Con débito o crédito se descuenta el 2,19% de la máquina.';
+                    propCalc.textContent = 'Con débito o crédito se descuenta la comisión de la máquina.';
                 }
             }
             if (r.propina) { propChk.checked = true; propMonto.value = String(r.propina); }
@@ -1607,6 +1639,18 @@
         $('cajaFecha').addEventListener('change', cargarCaja);
         $('cajaImprimir').addEventListener('click', () => window.print());
         $('volverBtn').addEventListener('click', cerrarAdmin);
+        $('guardarTasas').addEventListener('click', async () => {
+            const d = pctNum($('tasaDebito').value), c = pctNum($('tasaCredito').value);
+            if (d == null || c == null || d < 0 || c < 0 || d > 10 || c > 10) { aviso('tasasMsg', 'Escribe un porcentaje entre 0 y 10 para cada uno, por ejemplo 1,99.', false); return; }
+            $('guardarTasas').disabled = true;
+            try {
+                await rpcAuth('admin_guardar_tasas_propina', { p_debito: d, p_credito: c });
+                tasasPropina = { debito: d, credito: c };
+                aviso('tasasMsg', `Guardado: débito ${pctTxt(d)}%, crédito ${pctTxt(c)}%. Vale para las propinas que se guarden desde ahora.`, true);
+            } catch (e) { aviso('tasasMsg', 'No se pudieron guardar. Intenta de nuevo.', false); }
+            finally { $('guardarTasas').disabled = false; }
+        });
+
         $('guardarReglas').addEventListener('click', async () => {
             $('guardarReglas').disabled = true;
             try {
